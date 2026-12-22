@@ -10,7 +10,7 @@ ready:['Шақыру дайын!','Приглашение готово!'],copy:[
 }
 let lang='kk',current,mode='home'
 const t=k=>words[k][Number(lang==='ru')]
-const defaults=()=>({theme:'Қызғалдақ',event:lang==='kk'?'Үйлену тойы':'Свадьба',names:'Арман & Айгерім',date:'2027-08-14',time:'18:00',place:'Алматы, Royal Hall',message:lang==='kk'?'Құрметті ағайын, достар! Сіздерді үйлену тойымыздың қадірлі қонағы болуға шақырамыз!':'Дорогие родные и друзья! Приглашаем вас разделить с нами радость нашего свадебного дня!',phone:''})
+const defaults=()=>({theme:'Алтын шаңырақ',event:lang==='kk'?'Үйлену тойы':'Свадьба',names:'Арман & Айгерім',date:'2027-08-14',time:'18:00',place:'Алматы, Royal Hall',message:lang==='kk'?'Құрметті ағайын, достар! Сіздерді үйлену тойымыздың қадірлі қонағы болуға шақырамыз!':'Дорогие родные и друзья! Приглашаем вас разделить с нами радость нашего свадебного дня!',phone:''})
 const fields=editor.elements
 const designs=Array.from(fields.theme.options,o=>o.value)
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -22,24 +22,131 @@ function art(i){
  '<circle cx="80" cy="37" r="22"/><path fill="var(--base)" d="M4 78L46 32L66 55L92 26L155 78Z"/><path d="M28 52L46 44L53 52L57 45M79 41L92 36L105 47L112 43M14 88H146M43 95H117"/>'
  ][i]+'</svg>'
 }
-function card(d,full=false,inner=false){
- const i=Math.max(0,designs.indexOf(d.theme))
- return (inner?"":'<article class="paper t'+i+'">')+art(i)+'<small>'+esc(d.event)+'</small><h3>'+esc(d.names).replace(' &amp; ','<br>&amp;<br>')+'</h3><b>'+d.date.split('-').reverse().join(' · ')+'</b>'+(full?'<p>'+esc(d.message)+'</p><b>'+esc(d.time)+'</b><p>'+esc(d.place)+'</p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.place)+'">'+t('map')+'</a>':'')+(inner?"":"</article>")
-}
+Object.assign(words,{
+open:['Ашу үшін басыңыз','Нажмите, чтобы открыть'],skip:['Өткізу','Пропустить'],
+details:['Той туралы','О торжестве'],where:['Қашан және қайда?','Когда и где?'],
+finish:['Қонақтардың жауабы','Ответы гостей'],music:['Ашқанда әуен ойнату','Мелодия при открытии'],
+next:['Келесі →','Дальше →'],prev:['← Артқа','← Назад'],left:['Тойға дейін','До торжества'],days:['күн','дн.'],soundOn:['♫ Өшіру','♫ Выключить'],soundOff:['♫ Әуен','♫ Музыка'],
+design:['Дизайн таңдаңыз','Выберите дизайн']
+})
+const pages=Array.from(editor.querySelectorAll('fieldset'))
+let page=0,clock,player,tune,delay,closing,run=0
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+const bg=['shanyrak.jpg','mahabbat.jpg']
 function data(){return Object.fromEntries(new FormData(editor))}
+function card(d,full=false){
+ const i=Math.max(0,designs.indexOf(d.theme))
+ const parts=d.names.trim().split(/\s*&\s*/);const lines=parts.length===2?parts:[d.names]
+ const size=Math.min(15,125/Math.max(...lines.map(s=>s.length)))
+ const names=lines.map(esc).join('<em>&amp;</em>')
+ const date=d.date.split('-').reverse().join(' · ')
+ const title='<article class="frame"><div class="paper t'+i+'">'+(i>1?art(i-2):'')+'<small>'+esc(d.event)+'</small><h3 style="font-size:'+Math.max(5,size)+'cqw">'+names+'</h3><b>'+date+'</b></div>'
+ if(!full)return title+'</article>'
+ return title+'<section class="details"><small>✦</small><p>'+esc(d.message)+'</p><div id="count"><small>'+t('left')+'</small><time id="counter"></time></div><p>'+date+'　'+esc(d.time)+'<br>'+esc(d.place)+'</p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.place)+'">'+t('map')+'</a></section></article>'
+}
+function countdown(){
+ const ms=Date.parse(current.date+'T'+current.time+':00+05:00')-Date.now()
+ const count=document.getElementById('count')
+ count.hidden=!(ms>0)
+ if(!count.hidden)count.querySelector('time').textContent=Math.floor(ms/86400000)+' '+t('days')+'  '+[3600000,60000,1000].map((n,i)=>String(Math.floor(ms/n)%(i?60:24)).padStart(2,'0')).join(' : ')
+}
+function choose(i){
+ fields.theme.selectedIndex=i
+ live.innerHTML=card(data())
+ Array.from(choices.children).forEach((el,k)=>el.setAttribute('aria-pressed',k===i))
+}
+function stage(n){
+ page=n
+ pages.forEach((el,k)=>el.hidden=k!==n)
+ progress.textContent='0'+(n+1)+'　/　04'
+ previous.textContent=t(n?'prev':'back')
+ forward.textContent=t(n===3?'link':'next')
+}
 function render(){
  document.documentElement.lang=lang
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t))
  who.placeholder=t('name')
- sample.innerHTML=card(defaults(),false,true)
  tiles.innerHTML=designs.map((theme,i)=>'<button onclick="edit('+i+')">'+card({...defaults(),theme})+'<strong>'+theme+' ↗</strong></button>').join('')
- live.innerHTML=card(data(),true)
- if(current){
+ choices.innerHTML=designs.map((theme,i)=>'<button type="button" onclick="choose('+i+')">'+(bg[i]?'<img src="'+bg[i]+'" alt="">':'')+theme+'</button>').join('')
+ choose(fields.theme.selectedIndex)
+ stage(page)
+ clearInterval(clock)
+ if(current&&!guest.hidden){
  invite.innerHTML=card(current,true)
  returnBtn.textContent=mode==='preview'?t('change'):t('back')
  notice.textContent=mode==='external'?'':t('demo')
+ sound.textContent=t(player?'soundOn':'soundOff')
+ countdown();clock=setInterval(countdown,1000)
  }
 }
+function musicStop(){
+ clearInterval(tune)
+ if(player)player.close()
+ player=null;sound.textContent=t('soundOff')
+}
+function musicStart(){
+ if(player||!window.AudioContext)return
+ const ac=player=new AudioContext()
+ sound.textContent=t('soundOn')
+ const notes=[50,57,62,66,69,66,62,57,47,54,59,62,66,62,59,54,43,50,55,59,62,66,64,59,45,52,57,61,64,62,61,57]
+ function phrase(){
+ notes.forEach((note,i)=>{
+ const at=ac.currentTime+.08+i*.48
+ const osc=ac.createOscillator(),gain=ac.createGain()
+ osc.frequency.value=440*2**((note-69)/12)
+ gain.gain.setValueAtTime(0,at)
+ gain.gain.linearRampToValueAtTime(i%4===0?.065:.042,at+.06)
+ gain.gain.exponentialRampToValueAtTime(.0001,at+2.9)
+ osc.connect(gain).connect(ac.destination);osc.start(at);osc.stop(at+3)
+ })
+ }
+ phrase();tune=setInterval(phrase,15360)
+}
+sound.onclick=()=>player?musicStop():musicStart()
+const motion=fetch('open.webp').then(r=>r.ok?r.blob():null).catch(()=>null)
+let asset
+function resetGate(){
+ ++run;clearTimeout(delay);clearTimeout(closing)
+ gate.close();gate.className=''
+ seal.querySelector('.motion')?.remove()
+ if(asset)URL.revokeObjectURL(asset)
+ asset=null
+}
+function reveal(){
+ clearTimeout(delay);++run
+ gate.classList.add('fade')
+ closing=setTimeout(resetGate,reduce.matches?0:450)
+}
+async function play(){
+ if(gate.className)return
+ const id=++run
+ gate.className='playing'
+ if(current.music==="on"){try{musicStart()}catch{musicStop()}}
+ if(reduce.matches)return reveal()
+ delay=setTimeout(reveal,3500)
+ const blob=await motion
+ if(id!==run)return
+ if(!blob)return reveal()
+ const img=new Image()
+ img.className='motion';img.alt=''
+ img.onload=()=>{if(id===run){clearTimeout(delay);delay=setTimeout(reveal,2180)}}
+ img.onerror=()=>{if(id===run)reveal()}
+ asset=URL.createObjectURL(blob);img.src=asset;seal.append(img)
+}
+seal.onclick=play;skip.onclick=resetGate;gate.oncancel=resetGate
+function show(m){
+ resetGate();musicStop()
+ mode=m;landing.hidden=m!=='home';builder.hidden=m!=='edit';guest.hidden=!landing.hidden||!builder.hidden
+ document.querySelector('nav').hidden=landing.hidden
+ render();window.scrollTo(0,0)
+ if(!guest.hidden)gate.showModal()
+}
+function home(){history.replaceState(null,'',location.pathname);current=null;show('home')}
+function edit(i){if(i!==undefined)fields.theme.selectedIndex=i;page=0;show('edit')}
+function preview(demo,auto=false){current=demo?{...defaults(),music:'on'}:data();show(demo?'demo':'preview');if(auto)play()}
+returnBtn.onclick=()=>mode==='preview'?show('edit'):home()
+previous.onclick=()=>page?stage(page-1):home()
+editor.oninput=()=>{fields.phone.setCustomValidity('');live.innerHTML=card(data())}
 function language(l){
  const old=defaults()
  lang=l
@@ -48,19 +155,11 @@ function language(l){
  fields.phone.setCustomValidity('')
  render()
 }
-function show(m){
- mode=m;landing.hidden=m!=='home';builder.hidden=m!=='edit';guest.hidden=!landing.hidden||!builder.hidden
- document.querySelector('nav').hidden=landing.hidden
- render();window.scrollTo(0,0)
-}
-function home(){history.replaceState(null,'',location.pathname);current=null;show('home')}
-function edit(i){if(i!==undefined)fields.theme.selectedIndex=i;show('edit')}
-function preview(demo){current=demo?defaults():data();show(demo?'demo':'preview')}
-returnBtn.onclick=()=>mode==='preview'?edit():home()
-editor.oninput=()=>{fields.phone.setCustomValidity('');live.innerHTML=card(data(),true)}
 function encode(d){return btoa(Array.from(new TextEncoder().encode(JSON.stringify(d)),n=>String.fromCharCode(n)).join('')).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
 editor.onsubmit=e=>{
  e.preventDefault()
+ for(const f of pages[page].querySelectorAll("input,textarea")){if(!f.value.trim())f.value="";if(!f.reportValidity())return}
+ if(page<3){stage(page+1);return}
  const d=data()
  d.phone=d.phone.replace(/[() +\-]/g,'').replace(/^8/,'7')
  if(!/^7\d{10}$/.test(d.phone)){fields.phone.setCustomValidity(t('invalid'));fields.phone.reportValidity();return}
@@ -80,12 +179,13 @@ reply.onsubmit=e=>{
  location.href='https://wa.me/'+current.phone+'?text='+encodeURIComponent(current.names+' • '+current.date+'\n'+who.value.trim()+' — '+reply.elements.answer.value)
 }
 function route(){
+ share.close()
  if(!location.hash.startsWith('#i=')){show('home');if(location.hash==='#templates')templates.scrollIntoView();return}
  try{
  const raw=location.hash.slice(3)
  if(raw.length>6000)throw Error()
  const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))))
- if(!Object.keys(defaults()).every(k=>typeof d[k]==='string'&&d[k].length<=280)||!/^7\d{10}$/.test(d.phone)||!/^\d{4}-\d\d-\d\d$/.test(d.date)||!['kk','ru'].includes(d.lang))throw Error()
+ if(!designs.includes(d.theme)||!Object.keys(defaults()).every(k=>typeof d[k]==='string'&&d[k].length<=280)||!/^7\d{10}$/.test(d.phone)||!/^\d{4}-\d\d-\d\d$/.test(d.date)||!['kk','ru'].includes(d.lang))throw Error()
  current=d;mode='external';language(d.lang);show('external')
  }catch{home();alert(t('error'))}
 }

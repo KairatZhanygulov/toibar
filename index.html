@@ -4,34 +4,39 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>ToiBar — Электронды шақырулар</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
-<header><button class="brand" onclick="home()">ToiBar<sup>✳</sup></button><nav><a href="#templates" data-t="gallery"></a><button onclick="how.showModal()" data-t="how"></button></nav><div class="langs"><button onclick="language('kk')">ҚАЗ</button><button onclick="language('ru')">РУС</button></div><button class="primary" onclick="edit()" data-t="create"></button></header>
+<header><button class="brand" onclick="home()">Toi<i>Bar</i></button><nav><a href="#templates" data-t="gallery"></a><button onclick="how.showModal()" data-t="how"></button></nav><div class="langs"><button onclick="language('kk')">ҚАЗ</button><button onclick="language('ru')">РУС</button></div><button class="primary" onclick="edit()" data-t="create"></button></header>
 <main id="landing">
-<section class="hero">
-<div class="intro"><small data-t="tag"></small><h1>Той<br><i>болады!</i></h1>
-<p data-t="pitch"></p><button class="primary big" onclick="edit()"><span data-t="create"></span>　↗</button><button class="example" onclick="preview(true)" data-t="example"></button></div>
-<button class="scene" onclick="preview(true)" aria-label="Арман & Айгерім">
-<div class="envelope"></div><div class="paper" id="sample"></div><div class="fold"></div><div class="seal">T</div>
-</button></section>
-<section id="templates"><small>01　 /　 TOIBAR</small><h2 data-t="gallery"></h2><div id="tiles"></div></section>
+<section class="hero"><div class="intro"><small data-t="tag"></small>
+<h1>Той <i>болады!</i></h1><p data-t="pitch"></p>
+<div class="actions"><button class="primary" onclick="edit()"><span data-t="create"></span>　↗</button><button class="example" onclick="preview(true)" data-t="example"></button></div></div>
+<button class="scene" onclick="preview(true,true)"><img src="envelope.jpg" alt=""><span data-t="open"></span></button></section>
+<section id="templates"><small>TOIBAR　 /　 01</small><h2 data-t="gallery"></h2><div id="tiles"></div></section>
 </main>
-<main id="builder" hidden><section><button onclick="home()" data-t="back"></button><h2 data-t="create"></h2>
-<form id="editor">
-<label><span data-t="design"></span><select name="theme"><option>Қызғалдақ</option><option>Ай сәулесі</option><option>Жайлау</option></select></label>
+<main id="builder" hidden>
+<div id="live"></div>
+<section class="panel"><div class="row"><button id="previous"></button><small id="progress"></small></div>
+<form id="editor" novalidate>
+<fieldset><h2 data-t="design"></h2><select hidden name="theme"><option>Алтын шаңырақ</option><option>Махаббат</option><option>Қызғалдақ</option><option>Ай сәулесі</option><option>Жайлау</option></select><div id="choices"></div></fieldset>
+<fieldset hidden><h2 data-t="details"></h2>
 <label><span data-t="event"></span><input name="event" maxlength="40" required></label>
 <label><span data-t="names"></span><input name="names" maxlength="60" required></label>
+<label><span data-t="message"></span><textarea name="message" rows="3" maxlength="280" required></textarea></label></fieldset>
+<fieldset hidden><h2 data-t="where"></h2>
 <div class="pair"><label><span data-t="date"></span><input name="date" type="date" required></label><label><span data-t="time"></span><input name="time" type="time" required></label></div>
 <label><span data-t="place"></span><input name="place" maxlength="110" required></label>
-<label><span data-t="message"></span><textarea name="message" rows="3" maxlength="280" required></textarea></label>
-<label><span data-t="phone"></span><input name="phone" type="tel" placeholder="+7 700 000 00 00" required></label>
-<p class="hint" data-t="privacy"></p>
-<button type="button" class="example" onclick="preview(false)" data-t="preview"></button>
-<button class="primary" data-t="link"></button>
-</form></section><div id="live"></div></main>
-<main id="guest" hidden><button id="returnBtn"></button><div id="invite"></div>
+<label><input type="checkbox" name="music" checked> <span data-t="music"></span></label></fieldset>
+<fieldset hidden><h2 data-t="finish"></h2>
+<label><span data-t="phone"></span><input name="phone" type="tel" placeholder="+7 700 000 00 00" required></label><p class="hint" data-t="privacy"></p></fieldset>
+<div class="actions"><button class="primary" id="forward"></button><button type="button" class="example" onclick="preview(false)" data-t="preview"></button></div>
+</form></section></main>
+<main id="guest" hidden><div class="tools"><button id="returnBtn"></button><button id="sound"></button></div><div id="invite"></div>
 <form id="reply"><h2 data-t="attend"></h2><input name="who" required maxlength="55" aria-label="Guest" id="who">
 <select name="answer" aria-label="RSVP"><option data-t="yes"></option><option data-t="two"></option><option data-t="no"></option></select>
 <button class="primary" data-t="send"></button><p id="notice" role="status"></p></form></main>
+<dialog id="gate"><button id="seal" class="scene"><img src="envelope.jpg" alt=""><span data-t="open"></span></button><button id="skip" data-t="skip"></button></dialog>
 <dialog id="how"><button class="close" onclick="how.close()">×</button><h2 data-t="how"></h2><p data-t="guide"></p><button class="primary" onclick="how.close();edit()" data-t="create"></button></dialog>
 <dialog id="share"><button class="close" onclick="share.close()">×</button><h2 data-t="ready"></h2><input id="urlBox" readonly aria-label="URL"><p class="hint" id="warning"></p><button id="copy" class="primary" data-t="copy"></button> <a id="wa" target="_blank" rel="noopener">WhatsApp ↗</a><p><a id="openLink" target="_blank" data-t="preview"></a></p></dialog>
 <script src="app.js"></script>
