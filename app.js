@@ -44,7 +44,7 @@ function card(d,full=false){
  const date=d.date.split('-').reverse().join(' · ')
  const title='<article class="frame"><div class="paper t'+i+'">'+(i>1?art(i-2):'')+'<small>'+esc(d.event)+'</small><h3 style="font-size:'+Math.max(5,size)+'cqw">'+names+'</h3><b>'+date+'</b></div>'
  if(!full)return title+'</article>'
- return title+'<section class="details"><small>✦</small><p>'+esc(d.message)+'</p><div class="weddingCalendar">'+calendar(d.date)+'</div><div id="count"><small>'+t('left')+'</small><time id="counter"></time></div><p>'+date+'　'+esc(d.time)+'<br>'+esc(d.place)+'</p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.place)+'">'+t('map')+'</a></section></article>'
+ return title+'<section class="details"><img src="mark.svg" width="38" alt=""><p>'+esc(d.message)+'</p><div class="weddingCalendar">'+calendar(d.date)+'</div><div id="count"><small>'+t('left')+'</small><time id="counter"></time></div><small class="venue">'+t('venue')+'</small><p>'+date+'　'+esc(d.time)+'<br>'+esc(d.place)+'</p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.place)+'">'+t('map')+'</a></section></article>'
 }
 function countdown(){
  const ms=Date.parse(current.date+'T'+current.time+':00+05:00')-Date.now()
@@ -58,8 +58,11 @@ function choose(i){
  Array.from(choices.children).forEach((el,k)=>el.setAttribute('aria-pressed',k===i))
 }
 function stage(n){
+ const changed=page!==n
+ builder.dataset.step=n
  page=n
  pages.forEach((el,k)=>el.hidden=k!==n)
+ if(changed&&!reduce.matches)pages[n].animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'})
  progress.textContent='0'+(n+1)+'　/　04'
  previous.textContent=t(n?'prev':'back')
  forward.textContent=t(n===3?'link':'next')
@@ -106,7 +109,8 @@ function musicStart(){
  phrase();tune=setInterval(phrase,15360)
 }
 sound.onclick=()=>player?musicStop():musicStart()
-const motion=fetch('open.webp').then(r=>r.ok?r.blob():null).catch(()=>null)
+const openingDuration=3100
+const motion=reduce.matches?Promise.resolve(null):fetch('open.webp',{priority:'low'}).then(r=>r.ok?r.blob():null).catch(()=>null)
 let asset
 function resetGate(){
  ++run;clearTimeout(delay);clearTimeout(closing)
@@ -118,7 +122,8 @@ function resetGate(){
 function reveal(){
  clearTimeout(delay);++run
  gate.classList.add('fade')
- closing=setTimeout(resetGate,reduce.matches?0:450)
+ guest.classList.add('unveiled')
+ closing=setTimeout(resetGate,reduce.matches?0:900)
 }
 async function play(){
  if(gate.className)return
@@ -126,19 +131,20 @@ async function play(){
  gate.className='playing'
  if(current.music==="on"){try{musicStart()}catch{musicStop()}}
  if(reduce.matches)return reveal()
- delay=setTimeout(reveal,3500)
+ delay=setTimeout(reveal,5600)
  const blob=await motion
  if(id!==run)return
  if(!blob)return reveal()
  const img=new Image()
  img.className='motion';img.alt=''
- img.onload=()=>{if(id===run){clearTimeout(delay);delay=setTimeout(reveal,2180)}}
+ img.onload=()=>{if(id===run){clearTimeout(delay);delay=setTimeout(reveal,openingDuration)}}
  img.onerror=()=>{if(id===run)reveal()}
  asset=URL.createObjectURL(blob);img.src=asset;seal.append(img)
 }
 seal.onclick=play;skip.onclick=resetGate;gate.oncancel=resetGate
 function show(m){
  resetGate();musicStop()
+ guest.classList.remove('unveiled')
  mode=m;landing.hidden=m!=='home';builder.hidden=m!=='edit';guest.hidden=!landing.hidden||!builder.hidden
  document.querySelector('nav').hidden=landing.hidden
  render();window.scrollTo(0,0)
@@ -216,6 +222,15 @@ function stopDemo(){
  seeDemo.onclick=startDemo
  demoNext.onclick=null
 }
+function closeDemo(){
+ if(reduce.matches)return stopDemo()
+ const id=++demoRun
+ clearTimeout(openingTimer)
+ if(demoAnim?.playState==="running")demoAnim.pause()
+ showcase.classList.add('returning')
+ seeDemo.onclick=startDemo
+ openingTimer=setTimeout(()=>{if(id===demoRun)stopDemo()},460)
+}
 function calendar(date){
  const day=new Date(date+'T12:00:00')
  const month=day.getMonth(),year=day.getFullYear()
@@ -237,17 +252,23 @@ function startDemo(){
  demoSeal.disabled=true
  showcase.classList.add('opening')
  seeDemo.textContent=t('closeDemo')
- seeDemo.onclick=stopDemo
+ seeDemo.onclick=closeDemo
  demoNext.textContent=t('skip')
  function display(){
   if(id!==demoRun||!device.hidden)return
   clearTimeout(openingTimer)
   device.hidden=false
+  device.scrollTop=0
   showcase.className='showcase showing'
   const distance=()=>Math.max(0,reel.scrollHeight-device.clientHeight)
   function finish(){
    demoNext.textContent=t('replay')
-   demoNext.onclick=startDemo
+   demoNext.onclick=()=>{
+    if(reduce.matches)return startDemo()
+    const id=demoRun
+    showcase.classList.add('returning')
+    openingTimer=setTimeout(()=>{if(id===demoRun)startDemo()},460)
+   }
   }
   if(reduce.matches){
    device.style.overflowY='auto'
@@ -256,7 +277,12 @@ function startDemo(){
    return
   }
   device.style.overflowY='hidden'
-  demoAnim=reel.animate([{transform:'translateY(0)',offset:0},{transform:'translateY(0)',offset:.22},{transform:'translateY(-'+distance()+'px)',offset:.9},{transform:'translateY(-'+distance()+'px)',offset:1}],{duration:12000,fill:'forwards',easing:'ease-in-out'})
+  const end=distance()
+  const ease='cubic-bezier(.43,0,.25,1)'
+  const stops=[[0,0],[.21,0],[.49,.55],[.59,.55],[.9,1],[1,1]]
+  demoAnim=reel.animate(stops.map(([offset,fraction])=>({
+   offset,transform:'translate3d(0,'+(-end*fraction)+'px,0)',easing:ease
+  })),{duration:16500,fill:'forwards'})
   demoAnim.onfinish=()=>{if(id===demoRun)finish()}
   demoNext.textContent=t('pause')
   demoNext.onclick=()=>{
@@ -266,7 +292,7 @@ function startDemo(){
  }
  demoNext.onclick=display
  if(reduce.matches)return display()
- openingTimer=setTimeout(display,3500)
+ openingTimer=setTimeout(display,5600)
  motion.then(blob=>{
   if(id!==demoRun||!device.hidden)return
   if(!blob)return display()
@@ -275,7 +301,7 @@ function startDemo(){
   img.onload=()=>{
    if(id!==demoRun||!device.hidden)return
    clearTimeout(openingTimer)
-   openingTimer=setTimeout(display,2150)
+   openingTimer=setTimeout(display,openingDuration)
   }
   img.onerror=display
   demoAsset=URL.createObjectURL(blob)

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52" fill="none" stroke="#8B6036" stroke-width="1.45">
+<circle cx="26" cy="26" r="21.5"/><circle cx="26" cy="26" r="18.5" stroke-width=".7"/>
+<path id="petal" d="M26 4Q19 12 26 22Q33 12 26 4ZM12 12Q13 22 23 23Q22 13 12 12Z"/>
+<use href="#petal" transform="rotate(90 26 26)"/><use href="#petal" transform="rotate(180 26 26)"/><use href="#petal" transform="rotate(270 26 26)"/>
+<path d="M26 21L31 26L26 31L21 26Z" fill="#540c24" stroke="none"/>
+</svg>
