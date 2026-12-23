@@ -73,6 +73,7 @@ export function build({path,origin,sandbox=false,price=1990}){
     check(input&&typeof input==='object')
    }
    let cookie=req.headers.cookie?.match(/(?:^|;\s*)tb=([\w-]{43})(?:;|$)/)?.[1]
+   const knownDevice=!!cookie
    if(!cookie){
     cookie=token()
     res.appendHeader('Set-Cookie','tb='+cookie+'; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax'+(base.protocol==='https:'?'; Secure':''))
@@ -84,6 +85,7 @@ export function build({path,origin,sandbox=false,price=1990}){
    const run=(sql,...args)=>db.prepare(sql).run(...args)
    if(p==='/api/orders'){
     if(!post)return send({sandbox,orders:db.prepare("SELECT * FROM orders WHERE owner=? AND (status!='test' OR ?) ORDER BY id DESC").all(owner,+sandbox).map(visible)})
+    check(knownDevice||owner!==visitor,428)
     const d=validate(input)
     check(one('SELECT count(*) AS n FROM orders WHERE owner=?',owner).n<50,429)
     const {lastInsertRowid}=run("INSERT INTO orders(owner,slug,details,status,price,created) VALUES(?,?,?,'draft',?,?)",owner,token(9),JSON.stringify(d),price,Date.now())

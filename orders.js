@@ -3,10 +3,10 @@ const localKey='toibar:draft:1'
 let editing=null,publicPath=null,activeOrder=null
 function setupOrders(){
  Object.assign(words,{
- mine:['Кабинет','Мои приглашения'],
+ mine:['Менің шақыруларым','Мои приглашения'],
  wedding:['Үйлену тойы','Свадьба'],saved:['Осы браузерде сақталды · Телефон нөмірінсіз','Сохранено в этом браузере без номера телефона'],
  forget:['Тазарту','Сбросить черновик'],confirm:['Жобаны тазартасыз ба?','Очистить черновик в этом браузере?'],
- save:['Кабинетке сақтау','Сохранить в кабинет'],testOnly:['Сынақ режимі · Тек ойдан шығарылған деректерді енгізіңіз','Тестовый режим · Используйте вымышленные данные'],
+ save:['Шақыруды сақтау','Сохранить приглашение'],testOnly:['Сынақ режимі · Тек ойдан шығарылған деректерді енгізіңіз','Тестовый режим · Используйте вымышленные данные'],
  draft:['Жоба','Черновик'],pending:['Төлем күтілуде','Ожидает оплаты'],test:['Сынақ жарияланымы','Тестовая публикация'],
  order:['Тапсырыс','Заказ'],newOrder:['Жаңа шақыру','Новое приглашение'],payLater:['Тапсырысты рәсімдеу','Оформить заказ'],
  hold:['Төлем әлі қосылмаған. Ақша алынбайды.','Оплата ещё не подключена. Деньги не списываются.'],
@@ -25,7 +25,7 @@ function setupOrders(){
  if(hosted){
   phoneBlock.hidden=true;fields.phone.disabled=true
  }
-  words.guide=['Үлгіні таңдаңыз. Деректерді енгізіп, кабинетке сақтаңыз. Төлем әлі қосылмаған.','Выберите дизайн, заполните данные и сохраните приглашение в кабинет. Оплата пока отключена.']
+  words.guide=['Үлгіні таңдаңыз. Деректерді енгізіп, тіркелусіз сақтаңыз. Төлем әлі қосылмаған.','Выберите дизайн, заполните данные и сохраните приглашение без регистрации. Оплата пока отключена.']
  forget.onclick=()=>{
   if(!confirm(t('confirm')))return
   try{localStorage.removeItem(localKey)}catch{}
@@ -80,6 +80,7 @@ function beginEditor(i,order=null,fresh=false){
 async function api(path,body){
  if(!hosted)return demoRequest(path,body)
  const r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ if(r.status===428)throw Error(t('cookies'))
  if(r.status===401){signedIn=null;syncAccess();throw Error(t('expired'))}
  if(!r.ok)throw Error(t(r.status===409?'conflict':'failed'))
  return r.json()
@@ -87,6 +88,7 @@ async function api(path,body){
 async function saveOrder(){
  forward.disabled=true
  try{
+  await sessionReady
   const details={...data(),lang};delete details.phone
   const o=editing?await api('orders/'+editing.id+'/save',{details,version:editing.version}):await api('orders',details)
   if(!editing)try{localStorage.removeItem(localKey)}catch{}
@@ -112,7 +114,6 @@ function block(tag,value){
  return el
 }
 async function cabinet(id){
- if(!signedIn)return openAccount()
  openId=id
  history.replaceState(null,'',id?'#order-'+id:'#cabinet')
  show('account');ordersView.replaceChildren()
@@ -121,14 +122,20 @@ async function cabinet(id){
   if(!id){
    const list=await api('orders')
    block('h2',t('mine'))
-   block('p',hosted?signedIn+' · '+t('session'):t('demoSession'))
+   hasDeviceOrders=!signedIn&&list.orders.length>0
+   block('p',signedIn?signedIn+' · '+t('session'):t(hosted?'deviceNote':'demoSession')).className='hint'
    action('newOrder',()=>beginEditor(undefined,null,true))
    if(draftExists())action('resumeDraft',()=>beginEditor())
-   action('logout',logoutAccount)
+   if(signedIn)action('logout',logoutAccount)
    if(!list.orders.length)block('p',t('empty'))
    for(const item of list.orders){
     const row=block('button',item.details.names+' · '+item.details.date+' · '+t(item.status)+' →')
     row.className='orderRow';row.onclick=()=>cabinet(item.id)
+   }
+   if(hosted&&!signedIn){
+    block('p',t('optional')).className='hint'
+    action('enter',()=>optionalAccount('login'))
+    action('register',()=>optionalAccount('register'))
    }
    return
   }
@@ -156,7 +163,7 @@ async function cabinet(id){
    for(const x of o.replies)block('p',x.name+' · '+x.guests+'\n'+x.wish).className='response'
    if(o.replies.length)action('csv',()=>downloadCSV(o))
   }else action('remove',()=>confirm(t('removeAsk'))&&move('remove'))
-  block('p',t(hosted?'session':'demoSession')).className='hint'
+  block('p',t(signedIn?'session':hosted?'deviceNote':'demoSession')).className='hint'
   action('mine',()=>cabinet())
  }catch(e){block('p',e.message)}
 }

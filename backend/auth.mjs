@@ -19,7 +19,7 @@ export function authentication(db,origin,sandbox){
  const run=(sql,...args)=>db.prepare(sql).run(...args)
  const name=sandbox?'tb_demo_sid':'tb_sid'
  const attempts=new Map()
- return async function authorize(req,res,path,input,legacy,send){
+ return async function authorize(req,res,path,input,device,send){
   const session=req.headers.cookie?.split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='))?.slice(name.length+1)
   const sid=digest(session||'')
   const user=query('SELECT m.uid,m.login FROM sessions s JOIN members m ON m.uid=s.uid WHERE sid=? AND expires>?',sid,Date.now())
@@ -27,7 +27,7 @@ export function authentication(db,origin,sandbox){
   if(path==='/api/session'&&req.method==='GET'){
    send({login:user?.login||null,sandbox});return
   }
-  if(!path.startsWith('/api/auth/'))return user?.uid||fail(401)
+  if(!path.startsWith('/api/auth/'))return user?.uid||device
   if(req.method!=='POST')fail(405)
   if(path==='/api/auth/logout'){
    run('DELETE FROM sessions WHERE sid=?',sid);cookie('',0);send({ok:true});return
@@ -60,8 +60,8 @@ export function authentication(db,origin,sandbox){
     run('DELETE FROM sessions WHERE uid=?',uid)
    }else if(!isLogin){
     if(!run('INSERT OR IGNORE INTO members VALUES (?,?,?,?,?)',uid,login,salt,verifier,digest(recovery)).changes)fail(409)
-    run('UPDATE orders SET owner=? WHERE owner=?',uid,legacy)
    }else if(!query('SELECT uid FROM members WHERE uid=? AND salt=?',uid,salt))fail(401)
+   if(!isReset&&input.linkDevice===true)run('UPDATE orders SET owner=? WHERE owner=?',uid,device)
    run('DELETE FROM sessions WHERE sid=? OR expires<=?',sid,Date.now())
    run('INSERT INTO sessions VALUES(?,?,?)',digest(fresh),uid,Date.now()+ttl*1000)
    db.exec('COMMIT')

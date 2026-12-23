@@ -18,12 +18,10 @@ for(const sandbox of [false,true])test(sandbox?'Guest journey':'Prepayment lock'
   }
  }
  const host=browser(),guest=browser()
+ await browser()('orders',details,428)
  await host('orders',details,403,'https://example.org')
  const credentials={login:'test_host',password:'test-fixture-only'}
- await host('orders',details,401)
- const registration=await host('auth/register',credentials)
- await guest('auth/register',credentials,409)
- await guest('auth/register',{...credentials,login:'test_guest'})
+ assert.equal((await host('session')).login,null)
  await host('orders',{...details,date:'2027-02-31'},400)
  const order=await host('orders',{...details,price:1,status:'test'},201)
  assert.equal(order.price,1990);assert.equal(order.status,'draft');assert.equal(order.url,null)
@@ -35,6 +33,10 @@ for(const sandbox of [false,true])test(sandbox?'Guest journey':'Prepayment lock'
  await host('orders/1/checkout',{version:1},409)
  const paid=await host('orders/1/simulate',{version:2},sandbox?200:403)
  if(!sandbox){
+  assert.equal((await host('orders')).orders[0].status,'pending')
+  assert.deepEqual((await guest('orders')).orders,[])
+  const registration=await host('auth/register',{...credentials,linkDevice:true})
+  await guest('auth/register',credentials,409)
   const other=browser(),reset=browser()
   await other('auth/login',{...credentials,password:'incorrect-value'},401)
   await other('auth/login',credentials)
@@ -42,14 +44,23 @@ for(const sandbox of [false,true])test(sandbox?'Guest journey':'Prepayment lock'
   assert.equal((await other('orders/1')).url,null)
   const change={...credentials,password:'changed-fixture',code:registration.recovery}
   await reset('auth/reset',change)
-  await host('orders',undefined,401)
-  await other('orders',undefined,401)
+  await host('orders/1',undefined,404)
+  await other('orders/1',undefined,404)
   await other('auth/reset',change,401)
   await reset('auth/logout',{})
   assert.equal((await reset('session')).login,null)
   await reset('auth/login',credentials,401)
   await reset('auth/login',change)
   assert.equal((await reset('orders')).orders.length,1)
+  await guest('orders',details,201)
+  await guest('auth/login',change)
+  assert.equal((await guest('orders')).orders.length,1)
+  await guest('auth/logout',{})
+  assert.equal((await guest('orders')).orders[0].id,2)
+  await guest('auth/login',{...change,linkDevice:true})
+  assert.equal((await reset('orders')).orders.length,2)
+  await guest('auth/logout',{})
+  assert.deepEqual((await guest('orders')).orders,[])
   return
  }
  const url=new URL(paid.url).pathname.slice(1)

@@ -65,9 +65,9 @@ function stage(n){
  if(changed&&!reduce.matches)pages[n].animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'})
  progress.textContent='0'+(n+1)+'　/　04'
  previous.textContent=t(n?'prev':'back')
- forward.textContent=t(n===3?(editing?'saveChanges':signedIn?'save':'joinSave'):'next')
+ forward.textContent=t(n===3?(editing?'saveChanges':'save'):'next')
  legacyShare.hidden=hosted||n!==3
- saveHint.textContent=t(hosted?'authNote':'localNote')
+ saveHint.textContent=t(signedIn?'authNote':'deviceSave')
  if(n!==3)phoneBlock.hidden=true
  if(n===3)summaryBox.textContent=[fields.names.value,fields.date.value+' · '+fields.time.value,fields.place.value,hosted?t('testOnly'):''].join('\n')
 }
@@ -183,7 +183,7 @@ editor.onsubmit=async e=>{
  for(const f of pages[page].querySelectorAll("input,textarea")){if(f.disabled||f===fields.phone)continue;if(!f.value.trim())f.value="";if(!f.reportValidity())return}
  if(page<3){stage(page+1);return}
  const d=data()
- return requestSave()
+ return saveOrder()
 }
 legacyShare.onclick=()=>{
  if(phoneBlock.hidden){phoneBlock.hidden=false;fields.phone.focus();return}
@@ -208,12 +208,7 @@ reply.onsubmit=async e=>{
 }
 function route(){
  share.close()
- if(location.hash==='#register'){
-  history.replaceState(null,'',location.pathname)
-  if(signedIn)return cabinet()
-  afterAccess=()=>cabinet()
-  return drawAccess('register')
- }
+ if(location.hash==='#register')return cabinet()
  if(hosted&&location.pathname.startsWith('/i/'))return loadPublic()
  if(/^#(cabinet|order-\d+)$/.test(location.hash))return openAccount(Number(location.hash.slice(7))||null)
  if(hosted&&location.hash.startsWith('#i='))return home()
@@ -337,4 +332,4 @@ setupOrders()
 window.onhashchange=route
 if(!/^#(register|cabinet|order-\d+)$/.test(location.hash))route()
 else show('home')
-restoreSession()
+const sessionReady=restoreSession()

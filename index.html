@@ -8,8 +8,8 @@
 <title>ToiBar — Электронные приглашения</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css">
-<header><button class="brand" onclick="home()"><img src="mark.svg" alt="">Toi<i>Bar</i></button><nav><a href="#templates" data-t="gallery"></a><button onclick="how.showModal()" data-t="how"></button></nav><button id="mine" onclick="openAccount()" data-t="enter"></button><div class="langs"><button onclick="language('kk')">ҚАЗ</button><button onclick="language('ru')">РУС</button></div><button class="primary" onclick="edit()" data-t="create"></button></header>
+<link rel="stylesheet" href="style.css?v=devices1">
+<header><button class="brand" onclick="home()"><img src="mark.svg" alt="">Toi<i>Bar</i></button><nav><a href="#templates" data-t="gallery"></a><button onclick="how.showModal()" data-t="how"></button></nav><button id="mine" onclick="openAccount()" data-t="mine"></button><div class="langs"><button onclick="language('kk')">ҚАЗ</button><button onclick="language('ru')">РУС</button></div><button class="primary" onclick="edit()" data-t="create"></button></header>
 <main id="landing">
 <section class="hero"><div class="intro"><small data-t="tag"></small>
 <h1>Той <i>болады!</i></h1><p data-t="pitch"></p>
@@ -57,12 +57,13 @@
 <label id="codeLine" hidden><span data-t="code"></span><input name="code" autocomplete="off" maxlength="64"></label>
 <label><span id="passLabel"></span><input name="password" type="password" minlength="10" maxlength="128" required></label>
 <label id="repeatLine" hidden><span data-t="repeat"></span><input name="repeat" type="password" autocomplete="new-password" maxlength="128"></label>
+<label id="linkLine" hidden><input type="checkbox" name="linkDevice"> <span data-t="linkDevice"></span></label>
 <div id="authError" role="alert"></div><button class="primary" id="authGo"></button>
 </form>
 <div id="recoveryPanel" hidden><input readonly id="backup" autocomplete="off" aria-label="Recovery"><button id="copyBackup" data-t="copy" class="secondary"></button><button id="continueAuth" class="primary" data-t="done"></button></div>
 <div id="authLinks"><button id="switchAuth"></button><button id="lost" data-t="lost"></button></div>
 </dialog>
-<script src="access.js"></script>
-<script src="orders.js"></script>
-<script src="app.js"></script>
+<script src="access.js?v=devices1"></script>
+<script src="orders.js?v=devices1"></script>
+<script src="app.js?v=devices1"></script>
 </html>
