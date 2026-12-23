@@ -8,7 +8,7 @@ preview:['Алдын ала көру','Предпросмотр'],link:['Сіл�
 guide:['1. Үлгіні таңдаңыз.\n2. Той туралы ақпарат пен WhatsApp нөміріңізді енгізіңіз.\n3. Сілтемені қонақтарға жіберіңіз. Жауаптар WhatsApp-қа келеді.','1. Выберите шаблон.\n2. Укажите детали праздника и свой WhatsApp.\n3. Отправьте ссылку гостям. Ответы придут в WhatsApp.'],
 ready:['Шақыру дайын!','Приглашение готово!'],copy:['Көшіру','Скопировать'],copied:['Көшірілді ✓','Скопировано ✓'],map:['Картадан көру ↗','На карте ↗'],name:['Аты-жөніңіз','Ваше имя'],invalid:['Нөмірді +7 және 10 цифрмен енгізіңіз','Введите +7 и 10 цифр'],demo:['Бұл үлгі. Жауап жіберілмейді.','Это пример. Ответ не отправляется.'],change:['← Өңдеу','← Редактировать'],local:['Бұл жергілікті сілтеме. Басқа құрылғылар үшін сайтты жариялаңыз.','Локальная ссылка. Для отправки на другие устройства опубликуйте сайт.'],error:['Сілтеме жарамсыз','Повреждённая ссылка'],fallback:['Сілтемені қолмен көшіріңіз','Скопируйте выделенную ссылку вручную']
 }
-let lang='kk',current,mode='home'
+let lang='ru',current,mode='home'
 const t=k=>words[k][Number(lang==='ru')]
 const defaults=()=>({theme:'Алтын шаңырақ',event:lang==='kk'?'Үйлену тойы':'Свадьба',names:'Арман & Айгерім',date:'2027-08-14',time:'18:00',place:'Алматы, Royal Hall',message:lang==='kk'?'Құрметті ағайын, достар! Сіздерді үйлену тойымыздың қадірлі қонағы болуға шақырамыз!':'Дорогие родные и друзья! Приглашаем вас разделить с нами радость нашего свадебного дня!',phone:''})
 const fields=editor.elements
@@ -73,6 +73,7 @@ function render(){
  if(mode==='account')guest.hidden=true
  stopDemo()
  document.documentElement.lang=lang
+ document.title='ToiBar — '+t('tag')
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t))
  mine.hidden=!hosted&&!draftExists()
  guestFields.hidden=!(mode==='external'&&publicPath)
@@ -230,9 +231,8 @@ function stopDemo(){
  showcase.className='showcase'
  demoSeal.hidden=false
  demoSeal.disabled=false
+ demoSeal.setAttribute('aria-expanded','false')
  device.hidden=demoControls.hidden=true
- seeDemo.textContent=t('example')
- seeDemo.onclick=startDemo
  demoNext.onclick=null
 }
 function closeDemo(){
@@ -241,7 +241,6 @@ function closeDemo(){
  clearTimeout(openingTimer)
  if(demoAnim?.playState==="running")demoAnim.pause()
  showcase.classList.add('returning')
- seeDemo.onclick=startDemo
  openingTimer=setTimeout(()=>{if(id===demoRun)stopDemo()},460)
 }
 function calendar(date){
@@ -261,16 +260,14 @@ function startDemo(){
  const id=demoRun
  const d={...defaults(),theme:published[1]}
  reel.innerHTML=card(d)+'<div class="demoInfo"><small>✧</small><p>'+esc(d.message)+'</p>'+calendar(d.date)+'<small>'+t('venue')+'</small><p>'+esc(d.place)+'<br>'+d.time+'</p><i>'+t('arrival')+'</i></div>'
- demoControls.hidden=false
  demoSeal.disabled=true
+ demoSeal.setAttribute('aria-expanded','true')
  showcase.classList.add('opening')
- seeDemo.textContent=t('closeDemo')
- seeDemo.onclick=closeDemo
- demoNext.textContent=t('skip')
  function display(){
   if(id!==demoRun||!device.hidden)return
   clearTimeout(openingTimer)
   device.hidden=false
+  demoControls.hidden=false
   device.scrollTop=0
   showcase.className='showcase showing'
   const distance=()=>Math.max(0,reel.scrollHeight-device.clientHeight)
@@ -283,7 +280,7 @@ function startDemo(){
     openingTimer=setTimeout(()=>{if(id===demoRun)startDemo()},460)
    }
   }
-  if(reduce.matches){
+  if(reduce.matches||!reel.animate){
    device.style.overflowY='auto'
    device.scrollTop=0
    finish()
@@ -291,11 +288,11 @@ function startDemo(){
   }
   device.style.overflowY='hidden'
   const end=distance()
-  const ease='cubic-bezier(.43,0,.25,1)'
-  const stops=[[0,0],[.21,0],[.49,.55],[.59,.55],[.9,1],[1,1]]
+  const ease='cubic-bezier(.24,.1,.34,1)'
+  const stops=[[0,0],[.075,0],[.47,.55],[.545,.55],[.94,1],[1,1]]
   demoAnim=reel.animate(stops.map(([offset,fraction])=>({
    offset,transform:'translate3d(0,'+(-end*fraction)+'px,0)',easing:ease
-  })),{duration:16500,fill:'forwards'})
+  })),{duration:14500,fill:'forwards'})
   demoAnim.onfinish=()=>{if(id===demoRun)finish()}
   demoNext.textContent=t('pause')
   demoNext.onclick=()=>{
@@ -303,7 +300,6 @@ function startDemo(){
    else{demoAnim.pause();demoNext.textContent=t('resume')}
   }
  }
- demoNext.onclick=display
  if(reduce.matches)return display()
  openingTimer=setTimeout(display,5600)
  motion.then(blob=>{

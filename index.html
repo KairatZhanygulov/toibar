@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="kk">
+<html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="mark.svg">
 <base href="/">
-<title>ToiBar — Электронды шақырулар</title>
+<title>ToiBar — Электронные приглашения</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -13,11 +13,11 @@
 <main id="landing">
 <section class="hero"><div class="intro"><small data-t="tag"></small>
 <h1>Той <i>болады!</i></h1><p data-t="pitch"></p>
-<div class="actions"><button class="primary" onclick="edit()"><span data-t="create"></span><svg width="24" height="16" viewBox="0 0 24 16" stroke="currentColor" fill="none" aria-hidden="true"><path d="M1 8h21m-7-6 7 6-7 6"/></svg></button><button class="example" id="seeDemo" onclick="startDemo()" data-t="example"></button></div></div>
+<div class="actions"><button class="primary" onclick="edit()"><span data-t="create"></span><svg width="24" height="16" viewBox="0 0 24 16" stroke="currentColor" fill="none" aria-hidden="true"><path d="M1 8h21m-7-6 7 6-7 6"/></svg></button></div></div>
 <div class="showcase" id="showcase">
-<button class="scene" id="demoSeal" onclick="startDemo()"><img src="envelope.jpg" alt=""><span data-t="open"></span></button>
+<button class="scene" id="demoSeal" aria-controls="device" aria-expanded="false" onclick="startDemo()"><img src="envelope.jpg" alt=""><span data-t="open"></span></button>
 <div class="device" id="device" hidden><div id="reel"></div></div>
-<div class="demoControls" hidden id="demoControls"><button id="demoNext"></button></div>
+<div class="demoControls" hidden id="demoControls"><button id="demoNext"></button><button onclick="closeDemo()" data-t="closeDemo"></button></div>
 </div></section>
 <section id="templates"><div class="ornament" aria-hidden="true"><img src="mark.svg" alt=""></div><h2 data-t="gallery"></h2><div id="tiles"></div></section>
 </main>

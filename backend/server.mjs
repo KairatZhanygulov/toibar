@@ -37,7 +37,7 @@ export function build({path,origin,sandbox=false,price=1990}){
  CREATE TABLE IF NOT EXISTS replies(
  event INTEGER REFERENCES orders(id) ON DELETE CASCADE, visitor TEXT, name TEXT, guests INTEGER,
  wish TEXT, stamp INTEGER, PRIMARY KEY(event,visitor));`)
- const shell=readFileSync(root+'index.html','utf8').replace('<html lang="kk">','<html lang="kk" data-hosted="yes">')
+ const shell=readFileSync(root+'index.html','utf8').replace('<html lang="ru">','<html lang="ru" data-hosted="yes">')
  const visible=o=>({id:o.id,version:o.version,status:o.status,price:o.price,details:JSON.parse(o.details),url:o.status==='test'&&sandbox?origin+'/i/'+o.slug:null})
  const buckets=new Map()
  const server=createServer(async(req,res)=>{

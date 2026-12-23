@@ -190,7 +190,6 @@ header .primary,header .primary:hover{padding:13px 22px;font-size:13px;backgroun
 .actions{gap:26px}
 .example,#openLink,#wa{display:inline-flex;align-items:center;gap:10px;color:var(--wine);font-weight:600;text-decoration:none}
 .example:before{content:"";display:block;width:31px;height:31px;border:1px solid #a4886c88;border-radius:50%;background:center / 13px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 2L14 8L5 14Z' fill='%23570c25'/%3E%3C/svg%3E");transition:transform .4s var(--ease),border-color .4s}
-.hero:has(.opening,.showing) #seeDemo:before{background:center / 12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2L14 14M14 2L2 14' stroke='%23570c25' stroke-width='1.4'/%3E%3C/svg%3E")}
 .intro small{font-size:11px;letter-spacing:.23em;display:inline-flex;align-items:center;gap:14px}
 .intro small:before{content:"";width:42px;height:1px;background:var(--brass);margin:0}
 h1{letter-spacing:-.052em;margin:28px 0 32px;line-height:.87}
@@ -343,3 +342,7 @@ dialog::backdrop{background:#25131a66;backdrop-filter:blur(6px)}
 #guestFields{text-align:left}
 @media(max-width:1000px){header:has(#mine:not([hidden])) nav{display:none}}
 @media(max-width:600px){header:has(#mine:not([hidden])) .primary{display:none}#mine{font-size:12px;padding:9px}}
+
+.showcase.showing .demoControls{animation:blend .6s .5s both}
+.showcase.returning .demoControls{animation:blend .46s ease-in reverse both}
+#demoSeal>*{pointer-events:none}
