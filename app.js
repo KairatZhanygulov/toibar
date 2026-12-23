@@ -12,7 +12,9 @@ let lang='kk',current,mode='home'
 const t=k=>words[k][Number(lang==='ru')]
 const defaults=()=>({theme:'Алтын шаңырақ',event:lang==='kk'?'Үйлену тойы':'Свадьба',names:'Арман & Айгерім',date:'2027-08-14',time:'18:00',place:'Алматы, Royal Hall',message:lang==='kk'?'Құрметті ағайын, достар! Сіздерді үйлену тойымыздың қадірлі қонағы болуға шақырамыз!':'Дорогие родные и друзья! Приглашаем вас разделить с нами радость нашего свадебного дня!',phone:''})
 const fields=editor.elements
-const designs=Array.from(fields.theme.options,o=>o.value)
+const published=Array.from(fields.theme.options,o=>o.value)
+// Previously shared links still need their original artwork.
+const designs=[...published,'Қызғалдақ','Ай сәулесі','Жайлау']
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 function art(i){
  const flower='<path d="M0 0Q-16 -1 -14 -26L-6 -19L0 -31L6 -19L14 -26Q16 -1 0 0" fill="currentColor"/><path d="M0 -2V-19" stroke="var(--base)"/>'
@@ -42,7 +44,7 @@ function card(d,full=false){
  const date=d.date.split('-').reverse().join(' · ')
  const title='<article class="frame"><div class="paper t'+i+'">'+(i>1?art(i-2):'')+'<small>'+esc(d.event)+'</small><h3 style="font-size:'+Math.max(5,size)+'cqw">'+names+'</h3><b>'+date+'</b></div>'
  if(!full)return title+'</article>'
- return title+'<section class="details"><small>✦</small><p>'+esc(d.message)+'</p><div id="count"><small>'+t('left')+'</small><time id="counter"></time></div><p>'+date+'　'+esc(d.time)+'<br>'+esc(d.place)+'</p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.place)+'">'+t('map')+'</a></section></article>'
+ return title+'<section class="details"><small>✦</small><p>'+esc(d.message)+'</p><div class="weddingCalendar">'+calendar(d.date)+'</div><div id="count"><small>'+t('left')+'</small><time id="counter"></time></div><p>'+date+'　'+esc(d.time)+'<br>'+esc(d.place)+'</p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.place)+'">'+t('map')+'</a></section></article>'
 }
 function countdown(){
  const ms=Date.parse(current.date+'T'+current.time+':00+05:00')-Date.now()
@@ -63,11 +65,12 @@ function stage(n){
  forward.textContent=t(n===3?'link':'next')
 }
 function render(){
+ stopDemo()
  document.documentElement.lang=lang
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t))
  who.placeholder=t('name')
- tiles.innerHTML=designs.map((theme,i)=>'<button onclick="edit('+i+')">'+card({...defaults(),theme})+'<strong>'+theme+' ↗</strong></button>').join('')
- choices.innerHTML=designs.map((theme,i)=>'<button type="button" onclick="choose('+i+')">'+(bg[i]?'<img src="'+bg[i]+'" alt="">':'')+theme+'</button>').join('')
+ tiles.innerHTML=published.map((theme,i)=>'<button onclick="edit('+i+')">'+card({...defaults(),theme})+'<strong>'+theme+' ↗</strong></button>').join('')
+ choices.innerHTML=published.map((theme,i)=>'<button type="button" onclick="choose('+i+')">'+(bg[i]?'<img src="'+bg[i]+'" alt="">':'')+theme+'</button>').join('')
  choose(fields.theme.selectedIndex)
  stage(page)
  clearInterval(clock)
@@ -143,7 +146,7 @@ function show(m){
 }
 function home(){history.replaceState(null,'',location.pathname);current=null;show('home')}
 function edit(i){if(i!==undefined)fields.theme.selectedIndex=i;page=0;show('edit')}
-function preview(demo,auto=false){current=demo?{...defaults(),music:'on'}:data();show(demo?'demo':'preview');if(auto)play()}
+function preview(){current=data();show('preview')}
 returnBtn.onclick=()=>mode==='preview'?show('edit'):home()
 previous.onclick=()=>page?stage(page-1):home()
 editor.oninput=()=>{fields.phone.setCustomValidity('');live.innerHTML=card(data())}
@@ -151,7 +154,7 @@ function language(l){
  const old=defaults()
  lang=l
  for(const k of ['event','message'])if(fields[k].value===old[k])fields[k].value=defaults()[k]
- if(mode==='demo')current=defaults()
+
  fields.phone.setCustomValidity('')
  render()
 }
@@ -190,5 +193,95 @@ function route(){
  }catch{home();alert(t('error'))}
 }
 for(const [k,v] of Object.entries(defaults()))fields[k].value=v
+
+Object.assign(words,{
+ closeDemo:['Жабу','Закрыть'],replay:['↻ Қайталау','↻ Повторить'],
+ pause:['Ⅱ Кідірту','Ⅱ Пауза'],resume:['▷ Жалғастыру','▷ Продолжить'],
+ arrival:['Сізді күтеміз','Ждём вас'],venue:['Өтетін орны','Место торжества']
+})
+let demoRun=0,demoAsset,openingTimer,demoAnim
+function stopDemo(){
+ ++demoRun
+ clearTimeout(openingTimer)
+ demoAnim?.cancel()
+ demoAnim=null
+ if(demoAsset)URL.revokeObjectURL(demoAsset)
+ demoAsset=null
+ demoSeal.querySelector('.motion')?.remove()
+ showcase.className='showcase'
+ demoSeal.hidden=false
+ demoSeal.disabled=false
+ device.hidden=demoControls.hidden=true
+ seeDemo.textContent=t('example')
+ seeDemo.onclick=startDemo
+ demoNext.onclick=null
+}
+function calendar(date){
+ const day=new Date(date+'T12:00:00')
+ const month=day.getMonth(),year=day.getFullYear()
+ if(!Number.isFinite(day.getTime()))return ''
+ const months=lang==='kk'?'Қаңтар Ақпан Наурыз Сәуір Мамыр Маусым Шілде Тамыз Қыркүйек Қазан Қараша Желтоқсан':'Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь'
+ const offset=(new Date(year,month,1).getDay()+6)%7
+ const length=new Date(year,month+1,0).getDate()
+ const cells=(lang==='kk'?'Дс Сс Ср Бс Жм Сб Жс':'Пн Вт Ср Чт Пт Сб Вс').split(' ').map(x=>'<b>'+x+'</b>')
+ for(let i=0;i<offset;i++)cells.push('<span></span>')
+ for(let i=1;i<=length;i++)cells.push(i===day.getDate()?'<strong>'+i+'</strong>':'<span>'+i+'</span>')
+ return '<h3>'+months.split(' ')[month]+' '+year+'</h3><div class="dates">'+cells.join('')+'</div>'
+}
+function startDemo(){
+ stopDemo()
+ const id=demoRun
+ const d={...defaults(),theme:published[1]}
+ reel.innerHTML=card(d)+'<div class="demoInfo"><small>✧</small><p>'+esc(d.message)+'</p>'+calendar(d.date)+'<small>'+t('venue')+'</small><p>'+esc(d.place)+'<br>'+d.time+'</p><i>'+t('arrival')+'</i></div>'
+ demoControls.hidden=false
+ demoSeal.disabled=true
+ showcase.classList.add('opening')
+ seeDemo.textContent=t('closeDemo')
+ seeDemo.onclick=stopDemo
+ demoNext.textContent=t('skip')
+ function display(){
+  if(id!==demoRun||!device.hidden)return
+  clearTimeout(openingTimer)
+  device.hidden=false
+  showcase.className='showcase showing'
+  const distance=()=>Math.max(0,reel.scrollHeight-device.clientHeight)
+  function finish(){
+   demoNext.textContent=t('replay')
+   demoNext.onclick=startDemo
+  }
+  if(reduce.matches){
+   device.style.overflowY='auto'
+   device.scrollTop=0
+   finish()
+   return
+  }
+  device.style.overflowY='hidden'
+  demoAnim=reel.animate([{transform:'translateY(0)',offset:0},{transform:'translateY(0)',offset:.22},{transform:'translateY(-'+distance()+'px)',offset:.9},{transform:'translateY(-'+distance()+'px)',offset:1}],{duration:12000,fill:'forwards',easing:'ease-in-out'})
+  demoAnim.onfinish=()=>{if(id===demoRun)finish()}
+  demoNext.textContent=t('pause')
+  demoNext.onclick=()=>{
+   if(demoAnim.playState==='paused'){demoAnim.play();demoNext.textContent=t('pause')}
+   else{demoAnim.pause();demoNext.textContent=t('resume')}
+  }
+ }
+ demoNext.onclick=display
+ if(reduce.matches)return display()
+ openingTimer=setTimeout(display,3500)
+ motion.then(blob=>{
+  if(id!==demoRun||!device.hidden)return
+  if(!blob)return display()
+  const img=new Image()
+  img.className='motion';img.alt=''
+  img.onload=()=>{
+   if(id!==demoRun||!device.hidden)return
+   clearTimeout(openingTimer)
+   openingTimer=setTimeout(display,2150)
+  }
+  img.onerror=display
+  demoAsset=URL.createObjectURL(blob)
+  img.src=demoAsset
+  demoSeal.append(img)
+ })
+}
 window.onhashchange=route
 route()

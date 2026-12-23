@@ -129,3 +129,43 @@ small{font-size:10px}
 #gate .scene span{bottom:10%}
 .hero .scene span{bottom:3%}
 @media(max-width:720px){.hero .scene{aspect-ratio:.81}}
+
+/* Keep the demo within the envelope's footprint, including on narrow screens. */
+.showcase{position:relative;width:88%;aspect-ratio:4/5;margin:auto;isolation:isolate}
+.hero .showcase .scene{width:100%;height:100%;margin:0;position:absolute;inset:0;transition:opacity .65s}
+.showcase:is(.opening,.showing) .scene:after,.showcase:is(.opening,.showing) .scene span{display:none}
+.showcase.showing .scene{opacity:0;pointer-events:none}
+.showcase:before{content:'';position:absolute;inset:0;border-radius:30px;background:radial-gradient(ellipse,#edd8bc,#f5ebde 80%);opacity:0;transition:opacity .55s}
+.showcase.showing:before{opacity:1}
+.device{position:absolute;top:2%;height:87%;left:50%;transform:translateX(-50%);aspect-ratio:9/16;background:#fffaf3;border:clamp(4px,.5vw,7px) solid #341e1c;border-radius:15% / 8.5%;overflow:hidden;box-shadow:0 10px 26px #43200c28;animation:arrive .65s ease-out;scrollbar-width:none}
+@keyframes arrive{from{opacity:0;transform:translate(-50%,4%) scale(.94)}}
+#reel{container-type:inline-size;text-align:center}
+.demoInfo{padding:7cqw 8cqw 10cqw;background:#fff9f0}
+.demoInfo p,.demoInfo i{font:500 7.5cqw/1.19 var(--display);margin:4cqw 0}
+.demoInfo i{font-style:italic}
+.demoInfo small{font-size:3.4cqw}
+.demoInfo h3{font-size:8.4cqw;margin:8cqw 0 4cqw;text-transform:capitalize}
+.dates{display:grid;grid-template-columns:repeat(7,1fr);align-items:center;font-size:4cqw;line-height:2.35;margin-bottom:8cqw;padding:3cqw 0;border-block:1px solid #d8c5ad}
+.dates strong{background:var(--wine);color:white;border-radius:100%;width:9.4cqw;margin:auto}
+.dates b{color:var(--wine)}
+.demoControls{position:absolute;bottom:1%;width:100%;display:flex;justify-content:center;gap:8px;align-items:center;height:9%}
+.demoControls button{color:var(--ink);background:#fffaf4f5;border-radius:30px;font-size:13px;padding:8px 15px;box-shadow:0 2px 8px #381b1a14}
+#choices{grid-template-columns:1fr 1fr}
+#choices button{flex-direction:column;position:relative;padding:12px 6px;font-size:14px}
+#choices img{width:72%;height:auto;aspect-ratio:9/16}
+#choices [aria-pressed=true]:after{position:absolute;right:4px;top:7px;padding:0 5px;background:var(--wine);border-radius:50%;color:white}
+@media(max-width:720px){
+ .showcase{order:1;width:min(93%,380px);aspect-ratio:.81}
+ #choices img{width:48px;height:76px}
+ .demoControls button{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.device{animation:none}.showcase:before,.hero .showcase .scene{transition:none}}
+.weddingCalendar{container-type:inline-size;max-width:340px;margin:0 auto}
+.weddingCalendar h3{font-size:9cqw;margin:24px 0 14px}
+.weddingCalendar .dates{font-size:4.5cqw}
+.weddingCalendar .dates strong{width:10.575cqw}
+@media(min-width:721px){
+ .showcase{width:min(88%,max(340px,calc(80svh - 122px)))}
+ .hero{padding:30px 0 44px}
+ .hero h1{font-size:min(11.6vw,18svh,165px)}
+}

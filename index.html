@@ -11,15 +11,19 @@
 <main id="landing">
 <section class="hero"><div class="intro"><small data-t="tag"></small>
 <h1>Той <i>болады!</i></h1><p data-t="pitch"></p>
-<div class="actions"><button class="primary" onclick="edit()"><span data-t="create"></span>　↗</button><button class="example" onclick="preview(true)" data-t="example"></button></div></div>
-<button class="scene" onclick="preview(true,true)"><img src="envelope.jpg" alt=""><span data-t="open"></span></button></section>
+<div class="actions"><button class="primary" onclick="edit()"><span data-t="create"></span>　↗</button><button class="example" id="seeDemo" onclick="startDemo()" data-t="example"></button></div></div>
+<div class="showcase" id="showcase">
+<button class="scene" id="demoSeal" onclick="startDemo()"><img src="envelope.jpg" alt=""><span data-t="open"></span></button>
+<div class="device" id="device" hidden><div id="reel"></div></div>
+<div class="demoControls" hidden id="demoControls"><button id="demoNext"></button></div>
+</div></section>
 <section id="templates"><small>TOIBAR　 /　 01</small><h2 data-t="gallery"></h2><div id="tiles"></div></section>
 </main>
 <main id="builder" hidden>
 <div id="live"></div>
 <section class="panel"><div class="row"><button id="previous"></button><small id="progress"></small></div>
 <form id="editor" novalidate>
-<fieldset><h2 data-t="design"></h2><select hidden name="theme"><option>Алтын шаңырақ</option><option>Махаббат</option><option>Қызғалдақ</option><option>Ай сәулесі</option><option>Жайлау</option></select><div id="choices"></div></fieldset>
+<fieldset><h2 data-t="design"></h2><select hidden name="theme"><option>Алтын шаңырақ</option><option>Махаббат</option></select><div id="choices"></div></fieldset>
 <fieldset hidden><h2 data-t="details"></h2>
 <label><span data-t="event"></span><input name="event" maxlength="40" required></label>
 <label><span data-t="names"></span><input name="names" maxlength="60" required></label>
@@ -30,7 +34,7 @@
 <label><input type="checkbox" name="music" checked> <span data-t="music"></span></label></fieldset>
 <fieldset hidden><h2 data-t="finish"></h2>
 <label><span data-t="phone"></span><input name="phone" type="tel" placeholder="+7 700 000 00 00" required></label><p class="hint" data-t="privacy"></p></fieldset>
-<div class="actions"><button class="primary" id="forward"></button><button type="button" class="example" onclick="preview(false)" data-t="preview"></button></div>
+<div class="actions"><button class="primary" id="forward"></button><button type="button" class="example" onclick="preview()" data-t="preview"></button></div>
 </form></section></main>
 <main id="guest" hidden><div class="tools"><button id="returnBtn"></button><button id="sound"></button></div><div id="invite"></div>
 <form id="reply"><h2 data-t="attend"></h2><input name="who" required maxlength="55" aria-label="Guest" id="who">
