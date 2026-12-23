@@ -65,7 +65,10 @@ function stage(n){
  if(changed&&!reduce.matches)pages[n].animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'})
  progress.textContent='0'+(n+1)+'　/　04'
  previous.textContent=t(n?'prev':'back')
- forward.textContent=t(n===3?(hosted?'save':'link'):'next')
+ forward.textContent=t(n===3?(editing?'saveChanges':signedIn?'save':'joinSave'):'next')
+ legacyShare.hidden=hosted||n!==3
+ saveHint.textContent=t(hosted?'authNote':'localNote')
+ if(n!==3)phoneBlock.hidden=true
  if(n===3)summaryBox.textContent=[fields.names.value,fields.date.value+' · '+fields.time.value,fields.place.value,hosted?t('testOnly'):''].join('\n')
 }
 function render(){
@@ -75,7 +78,7 @@ function render(){
  document.documentElement.lang=lang
  document.title='ToiBar — '+t('tag')
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t))
- mine.hidden=!hosted&&!draftExists()
+ syncAccess()
  guestFields.hidden=!(mode==='external'&&publicPath)
  reply.elements.answer.hidden=!guestFields.hidden
  reply.querySelector('button').textContent=guestFields.hidden?t('send'):t('respond')
@@ -166,7 +169,7 @@ returnBtn.onclick=()=>mode==='preview'?show('edit'):home()
 previous.onclick=()=>page?stage(page-1):home()
 editor.oninput=()=>{fields.phone.setCustomValidity('');live.innerHTML=card(data());storeDraft()}
 function language(l){
- if(mode==="account"){lang=l;render();cabinet();return}
+ if(mode==="account"){lang=l;render();cabinet(openId);return}
  const old=defaults(),oldFarewell=farewellText()
  lang=l
  for(const k of ['event','message'])if(fields[k].value===old[k])fields[k].value=defaults()[k]
@@ -177,10 +180,14 @@ function language(l){
 function encode(d){return btoa(Array.from(new TextEncoder().encode(JSON.stringify(d)),n=>String.fromCharCode(n)).join('')).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
 editor.onsubmit=async e=>{
  e.preventDefault()
- for(const f of pages[page].querySelectorAll("input,textarea")){if(f.disabled)continue;if(!f.value.trim())f.value="";if(!f.reportValidity())return}
+ for(const f of pages[page].querySelectorAll("input,textarea")){if(f.disabled||f===fields.phone)continue;if(!f.value.trim())f.value="";if(!f.reportValidity())return}
  if(page<3){stage(page+1);return}
  const d=data()
- if(hosted)return saveOrder()
+ return requestSave()
+}
+legacyShare.onclick=()=>{
+ if(phoneBlock.hidden){phoneBlock.hidden=false;fields.phone.focus();return}
+ const d=data()
  d.phone=d.phone.replace(/[() +\-]/g,'').replace(/^8/,'7')
  if(!/^7\d{10}$/.test(d.phone)){fields.phone.setCustomValidity(t('invalid'));fields.phone.reportValidity();return}
  for(const key in d)if(!d[key].trim()){fields[key].value='';fields[key].reportValidity();return}
@@ -201,7 +208,14 @@ reply.onsubmit=async e=>{
 }
 function route(){
  share.close()
+ if(location.hash==='#register'){
+  history.replaceState(null,'',location.pathname)
+  if(signedIn)return cabinet()
+  afterAccess=()=>cabinet()
+  return drawAccess('register')
+ }
  if(hosted&&location.pathname.startsWith('/i/'))return loadPublic()
+ if(/^#(cabinet|order-\d+)$/.test(location.hash))return openAccount(Number(location.hash.slice(7))||null)
  if(hosted&&location.hash.startsWith('#i='))return home()
  if(!location.hash.startsWith('#i=')){show('home');if(location.hash==='#templates')templates.scrollIntoView();return}
  try{
@@ -318,6 +332,9 @@ function startDemo(){
   demoSeal.append(img)
  })
 }
+setupAccess()
 setupOrders()
 window.onhashchange=route
-route()
+if(!/^#(register|cabinet|order-\d+)$/.test(location.hash))route()
+else show('home')
+restoreSession()

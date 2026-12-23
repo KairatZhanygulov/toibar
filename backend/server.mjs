@@ -1,3 +1,4 @@
+import {authentication} from './auth.mjs'
 import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,createHash} from 'node:crypto'
@@ -7,7 +8,7 @@ import {resolve} from 'node:path'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',jpg:'image/jpeg',svg:'image/svg+xml',webp:'image/webp'}
-const files=new Set(['app.js','style.css','mark.svg','envelope.jpg','open.webp','mahabbat.jpg','shanyrak.jpg','orders.js'])
+const files=new Set(['app.js','style.css','mark.svg','envelope.jpg','open.webp','mahabbat.jpg','shanyrak.jpg','orders.js','access.js'])
 const token=(n=32)=>randomBytes(n).toString('base64url')
 const hash=x=>createHash('sha256').update(x).digest('hex')
 const check=(condition,status=400)=>{if(!condition)throw Object.assign(Error(),{status})}
@@ -37,8 +38,9 @@ export function build({path,origin,sandbox=false,price=1990}){
  CREATE TABLE IF NOT EXISTS replies(
  event INTEGER REFERENCES orders(id) ON DELETE CASCADE, visitor TEXT, name TEXT, guests INTEGER,
  wish TEXT, stamp INTEGER, PRIMARY KEY(event,visitor));`)
- const shell=readFileSync(root+'index.html','utf8').replace('<html lang="ru">','<html lang="ru" data-hosted="yes">')
+ const shell=readFileSync(root+'index.html','utf8').replace('<html lang="ru">','<html lang="ru" data-hosted="yes" data-price="'+price+'">')
  const visible=o=>({id:o.id,version:o.version,status:o.status,price:o.price,details:JSON.parse(o.details),url:o.status==='test'&&sandbox?origin+'/i/'+o.slug:null})
+ const authorize=authentication(db,origin,sandbox)
  const buckets=new Map()
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
@@ -73,9 +75,11 @@ export function build({path,origin,sandbox=false,price=1990}){
    let cookie=req.headers.cookie?.match(/(?:^|;\s*)tb=([\w-]{43})(?:;|$)/)?.[1]
    if(!cookie){
     cookie=token()
-    res.setHeader('Set-Cookie','tb='+cookie+'; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax'+(base.protocol==='https:'?'; Secure':''))
+    res.appendHeader('Set-Cookie','tb='+cookie+'; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax'+(base.protocol==='https:'?'; Secure':''))
    }
-   const owner=hash(cookie)
+   const visitor=hash(cookie)
+   const owner=p.startsWith('/api/i/')?visitor:await authorize(req,res,p,input,visitor,send)
+   if(!owner)return
    const one=(sql,...args)=>db.prepare(sql).get(...args)
    const run=(sql,...args)=>db.prepare(sql).run(...args)
    if(p==='/api/orders'){

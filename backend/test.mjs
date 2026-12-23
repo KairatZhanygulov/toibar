@@ -9,16 +9,21 @@ for(const sandbox of [false,true])test(sandbox?'Guest journey':'Prepayment lock'
  t.after(()=>server.close())
  const base=origin+':'+server.address().port
  function browser(){
-  let cookie=''
+  const jar=new Map()
   return async (path,body,status=200,from=origin)=>{
-   const r=await fetch(base+'/api/'+path,{method:body?'POST':'GET',headers:{origin:from,'content-type':'application/json',cookie},body:JSON.stringify(body)})
-   cookie=r.headers.get('set-cookie')?.split(';')[0]||cookie
+   const r=await fetch(base+'/api/'+path,{method:body?'POST':'GET',headers:{origin:from,'content-type':'application/json',cookie:[...jar.values()].join('; ')},body:JSON.stringify(body)})
+   for(const c of r.headers.getSetCookie())jar.set(c.split('=')[0],c.split(';')[0])
    assert.equal(r.status,status,path)
    return r.json()
   }
  }
  const host=browser(),guest=browser()
  await host('orders',details,403,'https://example.org')
+ const credentials={login:'test_host',password:'test-fixture-only'}
+ await host('orders',details,401)
+ const registration=await host('auth/register',credentials)
+ await guest('auth/register',credentials,409)
+ await guest('auth/register',{...credentials,login:'test_guest'})
  await host('orders',{...details,date:'2027-02-31'},400)
  const order=await host('orders',{...details,price:1,status:'test'},201)
  assert.equal(order.price,1990);assert.equal(order.status,'draft');assert.equal(order.url,null)
@@ -29,7 +34,24 @@ for(const sandbox of [false,true])test(sandbox?'Guest journey':'Prepayment lock'
  await host('orders/1/checkout',{version:1})
  await host('orders/1/checkout',{version:1},409)
  const paid=await host('orders/1/simulate',{version:2},sandbox?200:403)
- if(!sandbox)return
+ if(!sandbox){
+  const other=browser(),reset=browser()
+  await other('auth/login',{...credentials,password:'incorrect-value'},401)
+  await other('auth/login',credentials)
+  assert.equal((await other('orders/1')).status,'pending')
+  assert.equal((await other('orders/1')).url,null)
+  const change={...credentials,password:'changed-fixture',code:registration.recovery}
+  await reset('auth/reset',change)
+  await host('orders',undefined,401)
+  await other('orders',undefined,401)
+  await other('auth/reset',change,401)
+  await reset('auth/logout',{})
+  assert.equal((await reset('session')).login,null)
+  await reset('auth/login',credentials,401)
+  await reset('auth/login',change)
+  assert.equal((await reset('orders')).orders.length,1)
+  return
+ }
  const url=new URL(paid.url).pathname.slice(1)
  assert.equal((await guest(url)).details.place,'Алматы')
  const save=await host('orders/1/save',{version:3,details:{...details,place:'Астана'}})

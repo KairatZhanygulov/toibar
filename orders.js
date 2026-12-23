@@ -3,7 +3,7 @@ const localKey='toibar:draft:1'
 let editing=null,publicPath=null,activeOrder=null
 function setupOrders(){
  Object.assign(words,{
- mine:hosted?['Кабинет','Кабинет']:['Жобам','Черновик'],
+ mine:['Кабинет','Мои приглашения'],
  wedding:['Үйлену тойы','Свадьба'],saved:['Осы браузерде сақталды · Телефон нөмірінсіз','Сохранено в этом браузере без номера телефона'],
  forget:['Тазарту','Сбросить черновик'],confirm:['Жобаны тазартасыз ба?','Очистить черновик в этом браузере?'],
  save:['Кабинетке сақтау','Сохранить в кабинет'],testOnly:['Сынақ режимі · Тек ойдан шығарылған деректерді енгізіңіз','Тестовый режим · Используйте вымышленные данные'],
@@ -11,7 +11,7 @@ function setupOrders(){
  order:['Тапсырыс','Заказ'],newOrder:['Жаңа шақыру','Новое приглашение'],payLater:['Тапсырысты рәсімдеу','Оформить заказ'],
  hold:['Төлем әлі қосылмаған. Ақша алынбайды.','Оплата ещё не подключена. Деньги не списываются.'],
  simulate:['Сынақ үшін жариялау','Опубликовать для теста'],editOrder:['Өңдеу','Редактировать'],refresh:['Жаңарту','Обновить'],
- session:['Бұл браузерде ғана қолжетімді. Cookie файлдарын сақтаңыз.','Кабинет привязан к этому браузеру. Очистка cookie закроет доступ.'],
+ session:['Кіру үшін логин мен құпиясөзді қолданыңыз.','Для повторного входа используйте логин и пароль.'],
  qty:['Сізбен бірге неше адам келеді? Келмесеңіз, 0 енгізіңіз.','Сколько человек придёт, включая вас? Укажите 0, если не придёте.'],
  wish:['Тілегіңіз (міндетті емес)','Пожелание (по желанию)'],respond:['Жауап беру','Отправить ответ'],
  received:['Рақмет! Жауабыңыз сақталды.','Спасибо! Ответ сохранён. Его можно изменить в этом браузере.'],
@@ -21,11 +21,11 @@ function setupOrders(){
  csv:['Тізімді жүктеу · CSV','Скачать список · CSV'],remove:['Жою','Удалить заказ'],removeAsk:['Тапсырысты жоясыз ба?','Удалить этот заказ безвозвратно?'],
  sample:['Мысал · Жауап жіберілмейді','Образец · Ответ не отправляется']
  })
+ words.finish=['Шақыруды тексеріңіз','Проверьте приглашение']
  if(hosted){
   phoneBlock.hidden=true;fields.phone.disabled=true
-  words.finish=['Шақыруды тексеріңіз','Проверьте приглашение']
-  words.guide=['Үлгіні таңдаңыз. Деректерді енгізіп, кабинетке сақтаңыз. Төлем әлі қосылмаған.','Выберите дизайн, заполните данные и сохраните приглашение в кабинет. Оплата пока отключена.']
  }
+  words.guide=['Үлгіні таңдаңыз. Деректерді енгізіп, кабинетке сақтаңыз. Төлем әлі қосылмаған.','Выберите дизайн, заполните данные и сохраните приглашение в кабинет. Оплата пока отключена.']
  forget.onclick=()=>{
   if(!confirm(t('confirm')))return
   try{localStorage.removeItem(localKey)}catch{}
@@ -56,6 +56,7 @@ function storeDraft(){
  }catch{saveState.textContent=t('failed')}
 }
 function beginEditor(i,order=null,fresh=false){
+ history.replaceState(null,'',location.pathname)
  editing=order
  let d=order?.details
  if(!d&&!fresh&&draftExists()){
@@ -77,14 +78,16 @@ function beginEditor(i,order=null,fresh=false){
  else if(!order&&draftExists())saveState.textContent=t('saved')
 }
 async function api(path,body){
+ if(!hosted)return demoRequest(path,body)
  const r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ if(r.status===401){signedIn=null;syncAccess();throw Error(t('expired'))}
  if(!r.ok)throw Error(t(r.status===409?'conflict':'failed'))
  return r.json()
 }
 async function saveOrder(){
  forward.disabled=true
  try{
-  const details={...data(),lang}
+  const details={...data(),lang};delete details.phone
   const o=editing?await api('orders/'+editing.id+'/save',{details,version:editing.version}):await api('orders',details)
   if(!editing)try{localStorage.removeItem(localKey)}catch{}
   editing=o
@@ -109,15 +112,20 @@ function block(tag,value){
  return el
 }
 async function cabinet(id){
- if(!hosted)return beginEditor()
+ if(!signedIn)return openAccount()
+ openId=id
+ history.replaceState(null,'',id?'#order-'+id:'#cabinet')
  show('account');ordersView.replaceChildren()
- block('small',t('testOnly'))
+ block('small',t(hosted?'testOnly':'localNote'))
  try{
   if(!id){
    const list=await api('orders')
    block('h2',t('mine'))
-   block('p',t('session'))
-   action('newOrder',()=>beginEditor())
+   block('p',hosted?signedIn+' · '+t('session'):t('demoSession'))
+   action('newOrder',()=>beginEditor(undefined,null,true))
+   if(draftExists())action('resumeDraft',()=>beginEditor())
+   action('logout',logoutAccount)
+   if(!list.orders.length)block('p',t('empty'))
    for(const item of list.orders){
     const row=block('button',item.details.names+' · '+item.details.date+' · '+t(item.status)+' →')
     row.className='orderRow';row.onclick=()=>cabinet(item.id)
@@ -127,15 +135,16 @@ async function cabinet(id){
   const o=await api('orders/'+id)
   activeOrder=o
   block('h2',o.details.names)
-  block('p',t('order')+' №'+id+' · '+t(o.status)+'\n'+o.details.event+' · '+o.details.date+' · '+o.details.time+'\n'+o.details.place)
+  block('p',t('packageNote')).className='hint'
+  block('p',t('order')+' №'+id+' · '+t(o.status)+'\n'+o.details.theme+' · '+o.details.event+' · '+o.details.date+' · '+o.details.time+'\n'+o.details.place)
   block('h3',o.price.toLocaleString('ru')+' ₸')
   const move=async type=>{
    await api('orders/'+id+'/'+type,{version:o.version})
    await cabinet(type==='remove'?null:id)
   }
-  if(!o.url)block('p',t('hold'))
+  if(!o.url)block('p',t(o.status==='pending'?'pendingNote':'hold')).className='orderNotice'
   if(o.status==='draft')action('payLater',()=>move('checkout'))
-  if(o.status==='pending'&&o.sandbox)action('simulate',()=>move('simulate'))
+  if(o.status==='pending'&&hosted&&o.sandbox)action('simulate',()=>move('simulate'))
   action('editOrder',()=>beginEditor(undefined,o))
   action('preview',()=>{beginEditor(undefined,o);stage(3);preview()})
   action('refresh',()=>cabinet(id))
@@ -147,7 +156,7 @@ async function cabinet(id){
    for(const x of o.replies)block('p',x.name+' · '+x.guests+'\n'+x.wish).className='response'
    if(o.replies.length)action('csv',()=>downloadCSV(o))
   }else action('remove',()=>confirm(t('removeAsk'))&&move('remove'))
-  block('p',t('session')).className='hint'
+  block('p',t(hosted?'session':'demoSession')).className='hint'
   action('mine',()=>cabinet())
  }catch(e){block('p',e.message)}
 }

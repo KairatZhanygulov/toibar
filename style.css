@@ -346,3 +346,25 @@ dialog::backdrop{background:#25131a66;backdrop-filter:blur(6px)}
 .showcase.showing .demoControls{animation:blend .6s .5s both}
 .showcase.returning .demoControls{animation:blend .46s ease-in reverse both}
 #demoSeal>*{pointer-events:none}
+#journey{margin:24px auto 70px;border-block:1px solid var(--line);padding:46px 2%;text-align:center}
+#journey h2{font-size:clamp(34px,4vw,54px)}
+#journey ol{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;list-style:none;counter-reset:step;padding:0;margin:30px auto;max-width:930px}
+#journey li{counter-increment:step;line-height:1.65;font-size:15px}
+#journey li:before{content:'0' counter(step);display:block;color:var(--brass);font:italic 32px var(--display);margin-bottom:8px}
+#mine{font-weight:600;border-color:#94674785;white-space:nowrap}
+#mine:before{content:'';display:inline-block;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' stroke='%23570c25' fill='none' stroke-width='1.4'%3E%3Ccircle cx='10' cy='6' r='3.6'/%3E%3Cpath d='M3 18a7 7 0 0 1 14 0'/%3E%3C/svg%3E");width:16px;height:16px;vertical-align:middle;margin-right:6px}
+#access{width:450px;max-height:92dvh;text-align:center}
+#access h2{font-size:40px}
+#access label{text-align:left;font-size:13px}
+#access .primary{width:100%;margin-top:10px}
+#authLinks{margin-top:20px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+#authLinks button{font-size:14px;color:var(--wine);text-decoration:underline;text-underline-offset:4px}
+#authError{font-size:14px;color:var(--wine)}
+#backup{margin-bottom:12px}
+#forget{margin-top:10px}
+#legacyShare{margin-top:20px}
+.orderNotice{padding:14px 18px;border-left:2px solid var(--brass);background:#f6ede1;font-size:14px}
+@media(max-width:1120px){header:has(#mine:not([hidden])) nav{display:none}}
+@media(max-width:720px){#journey ol{grid-template-columns:1fr;gap:18px;text-align:left}#journey li{display:flex;gap:16px;align-items:center}#journey{padding:30px 0}#mine{padding:9px 11px}}
+@media(max-width:450px){#mine:before{display:none}#mine{font-size:11px}.brand img{width:24px}}
+@media(max-width:365px){.brand img{display:none}#mine{font-size:10px;padding:8px}}

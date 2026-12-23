@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
-<header><button class="brand" onclick="home()"><img src="mark.svg" alt="">Toi<i>Bar</i></button><nav><a href="#templates" data-t="gallery"></a><button onclick="how.showModal()" data-t="how"></button></nav><button id="mine" hidden onclick="cabinet()" data-t="mine"></button><div class="langs"><button onclick="language('kk')">ҚАЗ</button><button onclick="language('ru')">РУС</button></div><button class="primary" onclick="edit()" data-t="create"></button></header>
+<header><button class="brand" onclick="home()"><img src="mark.svg" alt="">Toi<i>Bar</i></button><nav><a href="#templates" data-t="gallery"></a><button onclick="how.showModal()" data-t="how"></button></nav><button id="mine" onclick="openAccount()" data-t="enter"></button><div class="langs"><button onclick="language('kk')">ҚАЗ</button><button onclick="language('ru')">РУС</button></div><button class="primary" onclick="edit()" data-t="create"></button></header>
 <main id="landing">
 <section class="hero"><div class="intro"><small data-t="tag"></small>
 <h1>Той <i>болады!</i></h1><p data-t="pitch"></p>
@@ -19,6 +19,7 @@
 <div class="device" id="device" hidden><div id="reel"></div></div>
 <div class="demoControls" hidden id="demoControls"><button id="demoNext"></button><button onclick="closeDemo()" data-t="closeDemo"></button></div>
 </div></section>
+<section id="journey"><div class="journeyIntro"><small data-t="how"></small><h2 data-t="offer"></h2><p data-t="priceLabel" class="hint"></p></div><ol><li data-t="first"></li><li data-t="second"></li><li data-t="third"></li></ol><button class="secondary" onclick="openAccount()" data-t="mine"></button></section>
 <section id="templates"><div class="ornament" aria-hidden="true"><img src="mark.svg" alt=""></div><h2 data-t="gallery"></h2><div id="tiles"></div></section>
 </main>
 <main id="builder" hidden>
@@ -35,9 +36,9 @@
 <label><span data-t="place"></span><input name="place" maxlength="110" required></label>
 <label><input type="checkbox" name="music" checked> <span data-t="music"></span></label></fieldset>
 <fieldset hidden><h2 data-t="finish"></h2>
-<div id="summaryBox"></div><div id="phoneBlock"><label><span data-t="phone"></span><input name="phone" type="tel" placeholder="+7 700 000 00 00" required></label><p class="hint" data-t="privacy"></p></div></fieldset>
+<div id="summaryBox"></div><p id="saveHint" class="hint"></p><div id="phoneBlock" hidden><label><span data-t="phone"></span><input name="phone" type="tel" placeholder="+7 700 000 00 00" required></label><p class="hint" data-t="privacy"></p></div></fieldset>
 <div class="actions"><button class="primary" id="forward"></button><button type="button" class="example" onclick="preview()" data-t="preview"></button></div>
-<p id="saveState" role="status"></p><button type="button" class="secondary" id="forget" data-t="forget"></button></form></section></main>
+<button type="button" hidden id="legacyShare" class="secondary" data-t="free"></button><p id="saveState" role="status"></p><button type="button" class="secondary" id="forget" data-t="forget"></button></form></section></main>
 <main id="account" hidden><button onclick="home()" data-t="back"></button><section id="ordersView"></section></main>
 <main id="guest" hidden><div class="tools"><button id="returnBtn"></button><button id="sound"></button></div><div id="invite"></div>
 <form id="reply"><h2 data-t="attend"></h2><input name="who" required maxlength="55" aria-label="Guest" id="who">
@@ -46,6 +47,22 @@
 <dialog id="gate"><button id="seal" class="scene"><img src="envelope.jpg" alt=""><span data-t="open"></span></button><button id="skip" data-t="skip"></button></dialog>
 <dialog id="how"><button class="close" onclick="how.close()">×</button><h2 data-t="how"></h2><p data-t="guide"></p><button class="primary" onclick="how.close();edit()" data-t="create"></button></dialog>
 <dialog id="share"><button class="close" onclick="share.close()">×</button><h2 data-t="ready"></h2><input id="urlBox" readonly aria-label="URL"><p class="hint" id="warning"></p><button id="copy" class="primary" data-t="copy"></button> <a id="wa" target="_blank" rel="noopener">WhatsApp ↗</a><p><a id="openLink" target="_blank" data-t="preview"></a></p></dialog>
+<dialog id="access">
+<button type="button" class="close" onclick="access.close()" aria-label="×">×</button>
+<img src="mark.svg" width="36" alt="">
+<h2 id="accessHeading"></h2>
+<p id="authIntro" class="hint"></p>
+<form id="authForm">
+<label><span data-t="login"></span><input name="login" autocomplete="username" autocapitalize="none" pattern="[A-Za-z0-9_]{3,32}" maxlength="32" required></label>
+<label id="codeLine" hidden><span data-t="code"></span><input name="code" autocomplete="off" maxlength="64"></label>
+<label><span id="passLabel"></span><input name="password" type="password" minlength="10" maxlength="128" required></label>
+<label id="repeatLine" hidden><span data-t="repeat"></span><input name="repeat" type="password" autocomplete="new-password" maxlength="128"></label>
+<div id="authError" role="alert"></div><button class="primary" id="authGo"></button>
+</form>
+<div id="recoveryPanel" hidden><input readonly id="backup" autocomplete="off" aria-label="Recovery"><button id="copyBackup" data-t="copy" class="secondary"></button><button id="continueAuth" class="primary" data-t="done"></button></div>
+<div id="authLinks"><button id="switchAuth"></button><button id="lost" data-t="lost"></button></div>
+</dialog>
+<script src="access.js"></script>
 <script src="orders.js"></script>
 <script src="app.js"></script>
 </html>
