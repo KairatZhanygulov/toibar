@@ -44,7 +44,7 @@ function card(d,full=false){
  const date=d.date.split('-').reverse().join(' · ')
  const title='<article class="frame"><div class="paper t'+i+'">'+(i>1?art(i-2):'')+'<small>'+esc(d.event)+'</small><h3 style="font-size:'+Math.max(5,size)+'cqw">'+names+'</h3><b>'+date+'</b></div>'
  if(!full)return title+'</article>'
- return title+'<section class="details"><img src="mark.svg" width="38" alt=""><p>'+esc(d.message)+'</p><div class="weddingCalendar">'+calendar(d.date)+'</div><div id="count"><small>'+t('left')+'</small><time id="counter"></time></div><small class="venue">'+t('venue')+'</small><p>'+date+'　'+esc(d.time)+'<br>'+esc(d.place)+'</p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.place)+'">'+t('map')+'</a></section></article>'
+ return title+'<section class="details"><img src="mark.svg" width="38" alt=""><p>'+esc(d.message)+'</p><div class="weddingCalendar">'+calendar(d.date)+'</div><div id="count"><small>'+t('left')+'</small><time id="counter"></time></div><small class="venue">'+t('venue')+'</small><p>'+date+'　'+esc(d.time)+'<br>'+esc(d.place)+'</p><a target="_blank" rel="noopener" href="https://2gis.kz/search/'+encodeURIComponent(d.place)+'">'+t('map')+' · 2GIS</a></section></article>'
 }
 function countdown(){
  const ms=Date.parse(current.date+'T'+current.time+':00+05:00')-Date.now()
@@ -65,15 +65,23 @@ function stage(n){
  if(changed&&!reduce.matches)pages[n].animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'})
  progress.textContent='0'+(n+1)+'　/　04'
  previous.textContent=t(n?'prev':'back')
- forward.textContent=t(n===3?'link':'next')
+ forward.textContent=t(n===3?(hosted?'save':'link'):'next')
+ if(n===3)summaryBox.textContent=[fields.names.value,fields.date.value+' · '+fields.time.value,fields.place.value,hosted?t('testOnly'):''].join('\n')
 }
 function render(){
+ account.hidden=mode!=='account'
+ if(mode==='account')guest.hidden=true
  stopDemo()
  document.documentElement.lang=lang
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t))
+ mine.hidden=!hosted&&!draftExists()
+ guestFields.hidden=!(mode==='external'&&publicPath)
+ reply.elements.answer.hidden=!guestFields.hidden
+ reply.querySelector('button').textContent=guestFields.hidden?t('send'):t('respond')
+ wish.placeholder=t('wish')
  who.placeholder=t('name')
  tiles.innerHTML=published.map((theme,i)=>'<button onclick="edit('+i+')">'+card({...defaults(),theme})+'<strong>'+theme+' ↗</strong></button>').join('')
- choices.innerHTML=published.map((theme,i)=>'<button type="button" onclick="choose('+i+')">'+(bg[i]?'<img src="'+bg[i]+'" alt="">':'')+theme+'</button>').join('')
+ choices.innerHTML=published.map((theme,i)=>'<button type="button" onclick="choose('+i+');storeDraft()">'+(bg[i]?'<img src="'+bg[i]+'" alt="">':'')+theme+'</button>').join('')
  choose(fields.theme.selectedIndex)
  stage(page)
  clearInterval(clock)
@@ -150,14 +158,15 @@ function show(m){
  render();window.scrollTo(0,0)
  if(!guest.hidden)gate.showModal()
 }
-function home(){history.replaceState(null,'',location.pathname);current=null;show('home')}
-function edit(i){if(i!==undefined)fields.theme.selectedIndex=i;page=0;show('edit')}
+function home(){history.replaceState(null,'','/');publicPath=null;current=null;show('home')}
+function edit(i){beginEditor(i)}
 function preview(){current=data();show('preview')}
 returnBtn.onclick=()=>mode==='preview'?show('edit'):home()
 previous.onclick=()=>page?stage(page-1):home()
-editor.oninput=()=>{fields.phone.setCustomValidity('');live.innerHTML=card(data())}
+editor.oninput=()=>{fields.phone.setCustomValidity('');live.innerHTML=card(data());storeDraft()}
 function language(l){
- const old=defaults()
+ if(mode==="account"){lang=l;render();cabinet();return}
+ const old=defaults(),oldFarewell=farewellText()
  lang=l
  for(const k of ['event','message'])if(fields[k].value===old[k])fields[k].value=defaults()[k]
 
@@ -165,11 +174,12 @@ function language(l){
  render()
 }
 function encode(d){return btoa(Array.from(new TextEncoder().encode(JSON.stringify(d)),n=>String.fromCharCode(n)).join('')).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
-editor.onsubmit=e=>{
+editor.onsubmit=async e=>{
  e.preventDefault()
- for(const f of pages[page].querySelectorAll("input,textarea")){if(!f.value.trim())f.value="";if(!f.reportValidity())return}
+ for(const f of pages[page].querySelectorAll("input,textarea")){if(f.disabled)continue;if(!f.value.trim())f.value="";if(!f.reportValidity())return}
  if(page<3){stage(page+1);return}
  const d=data()
+ if(hosted)return saveOrder()
  d.phone=d.phone.replace(/[() +\-]/g,'').replace(/^8/,'7')
  if(!/^7\d{10}$/.test(d.phone)){fields.phone.setCustomValidity(t('invalid'));fields.phone.reportValidity();return}
  for(const key in d)if(!d[key].trim()){fields[key].value='';fields[key].reportValidity();return}
@@ -181,14 +191,17 @@ editor.onsubmit=e=>{
  copy.textContent=t('copy');share.showModal()
 }
 copy.onclick=async()=>{try{await navigator.clipboard.writeText(urlBox.value);copy.textContent=t('copied')}catch{urlBox.select();warning.textContent=t('fallback')}}
-reply.onsubmit=e=>{
+reply.onsubmit=async e=>{
  e.preventDefault()
  if(mode!=='external'){notice.textContent=t('demo');return}
  if(!who.value.trim()){who.value='';who.reportValidity();return}
+ if(publicPath)return respond()
  location.href='https://wa.me/'+current.phone+'?text='+encodeURIComponent(current.names+' • '+current.date+'\n'+who.value.trim()+' — '+reply.elements.answer.value)
 }
 function route(){
  share.close()
+ if(hosted&&location.pathname.startsWith('/i/'))return loadPublic()
+ if(hosted&&location.hash.startsWith('#i='))return home()
  if(!location.hash.startsWith('#i=')){show('home');if(location.hash==='#templates')templates.scrollIntoView();return}
  try{
  const raw=location.hash.slice(3)
@@ -309,5 +322,6 @@ function startDemo(){
   demoSeal.append(img)
  })
 }
+setupOrders()
 window.onhashchange=route
 route()

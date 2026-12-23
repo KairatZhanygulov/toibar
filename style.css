@@ -330,3 +330,16 @@ dialog::backdrop{background:#25131a66;backdrop-filter:blur(6px)}
  .intro p{padding-right:18px}
  .intro .actions{flex-direction:column;align-items:flex-start}
 }
+#account{max-width:690px;padding:35px 0 80px}
+#ordersView{margin-top:24px;padding:clamp(18px,4vw,44px);background:#fffcf7;border:1px solid var(--line);border-radius:24px;overflow-wrap:anywhere}
+#ordersView button{margin:6px 10px 6px 0}
+#ordersView a{display:block;margin:22px 0;text-decoration:underline}
+#ordersView h3{font-size:34px;color:var(--wine)}
+.orderRow,.response{display:block;width:100%;text-align:left;border-top:1px solid var(--line);padding:18px 0}
+.secondary,.formats button,#mine{color:var(--wine);font-size:13px;padding:10px 14px;border:1px solid var(--line);border-radius:28px}
+.formats{display:flex;gap:8px}
+#saveState{font-size:12px;color:#744f4e}
+#summaryBox{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6;padding:15px;background:#fffaf2;border:1px solid var(--line);border-radius:12px}
+#guestFields{text-align:left}
+@media(max-width:1000px){header:has(#mine:not([hidden])) nav{display:none}}
+@media(max-width:600px){header:has(#mine:not([hidden])) .primary{display:none}#mine{font-size:12px;padding:9px}}

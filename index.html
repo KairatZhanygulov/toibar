@@ -4,11 +4,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="mark.svg">
+<base href="/">
 <title>ToiBar — Электронды шақырулар</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
-<header><button class="brand" onclick="home()"><img src="mark.svg" alt="">Toi<i>Bar</i></button><nav><a href="#templates" data-t="gallery"></a><button onclick="how.showModal()" data-t="how"></button></nav><div class="langs"><button onclick="language('kk')">ҚАЗ</button><button onclick="language('ru')">РУС</button></div><button class="primary" onclick="edit()" data-t="create"></button></header>
+<header><button class="brand" onclick="home()"><img src="mark.svg" alt="">Toi<i>Bar</i></button><nav><a href="#templates" data-t="gallery"></a><button onclick="how.showModal()" data-t="how"></button></nav><button id="mine" hidden onclick="cabinet()" data-t="mine"></button><div class="langs"><button onclick="language('kk')">ҚАЗ</button><button onclick="language('ru')">РУС</button></div><button class="primary" onclick="edit()" data-t="create"></button></header>
 <main id="landing">
 <section class="hero"><div class="intro"><small data-t="tag"></small>
 <h1>Той <i>болады!</i></h1><p data-t="pitch"></p>
@@ -26,7 +27,7 @@
 <form id="editor" novalidate>
 <fieldset><h2 data-t="design"></h2><select hidden name="theme"><option>Алтын шаңырақ</option><option>Махаббат</option></select><div id="choices"></div></fieldset>
 <fieldset hidden><h2 data-t="details"></h2>
-<label><span data-t="event"></span><input name="event" maxlength="40" required></label>
+<div class="formats"><button type="button" onclick="preset(0)" data-t="wedding"></button><button type="button" onclick="preset(1)">Қыз ұзату</button></div><label><span data-t="event"></span><input name="event" maxlength="40" required></label>
 <label><span data-t="names"></span><input name="names" maxlength="60" required></label>
 <label><span data-t="message"></span><textarea name="message" rows="3" maxlength="280" required></textarea></label></fieldset>
 <fieldset hidden><h2 data-t="where"></h2>
@@ -34,15 +35,17 @@
 <label><span data-t="place"></span><input name="place" maxlength="110" required></label>
 <label><input type="checkbox" name="music" checked> <span data-t="music"></span></label></fieldset>
 <fieldset hidden><h2 data-t="finish"></h2>
-<label><span data-t="phone"></span><input name="phone" type="tel" placeholder="+7 700 000 00 00" required></label><p class="hint" data-t="privacy"></p></fieldset>
+<div id="summaryBox"></div><div id="phoneBlock"><label><span data-t="phone"></span><input name="phone" type="tel" placeholder="+7 700 000 00 00" required></label><p class="hint" data-t="privacy"></p></div></fieldset>
 <div class="actions"><button class="primary" id="forward"></button><button type="button" class="example" onclick="preview()" data-t="preview"></button></div>
-</form></section></main>
+<p id="saveState" role="status"></p><button type="button" class="secondary" id="forget" data-t="forget"></button></form></section></main>
+<main id="account" hidden><button onclick="home()" data-t="back"></button><section id="ordersView"></section></main>
 <main id="guest" hidden><div class="tools"><button id="returnBtn"></button><button id="sound"></button></div><div id="invite"></div>
 <form id="reply"><h2 data-t="attend"></h2><input name="who" required maxlength="55" aria-label="Guest" id="who">
 <select name="answer" aria-label="RSVP"><option data-t="yes"></option><option data-t="two"></option><option data-t="no"></option></select>
-<button class="primary" data-t="send"></button><p id="notice" role="status"></p></form></main>
+<div id="guestFields" hidden><label><span data-t="qty"></span><input id="qty" type="number" min="0" max="10" value="1" required></label><textarea id="wish" maxlength="300" rows="3"></textarea></div><button class="primary" data-t="send"></button><p id="notice" role="status"></p></form></main>
 <dialog id="gate"><button id="seal" class="scene"><img src="envelope.jpg" alt=""><span data-t="open"></span></button><button id="skip" data-t="skip"></button></dialog>
 <dialog id="how"><button class="close" onclick="how.close()">×</button><h2 data-t="how"></h2><p data-t="guide"></p><button class="primary" onclick="how.close();edit()" data-t="create"></button></dialog>
 <dialog id="share"><button class="close" onclick="share.close()">×</button><h2 data-t="ready"></h2><input id="urlBox" readonly aria-label="URL"><p class="hint" id="warning"></p><button id="copy" class="primary" data-t="copy"></button> <a id="wa" target="_blank" rel="noopener">WhatsApp ↗</a><p><a id="openLink" target="_blank" data-t="preview"></a></p></dialog>
+<script src="orders.js"></script>
 <script src="app.js"></script>
 </html>
